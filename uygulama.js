@@ -117,9 +117,10 @@ function tarihYazisi() {
 }
 
 function haftaKontrolu() {
+  const baslangicVar = d.hafta === 0 || d.ben?.yonetici || d.ortalamalar.some((p) => p.hafta === 0);
   return `<div class="hafta-secimi"><label for="hafta-sec">Dönem</label><select class="yazi" id="hafta-sec" ${bekleyen ? 'disabled' : ''}>
-    <option value="0"${d.hafta === 0 ? ' selected' : ''}>Başlangıç puanları</option>
-    ${d.haftalar.map((h) => `<option value="${h.hafta}"${d.hafta === h.hafta ? ' selected' : ''}>${h.hafta}. hafta · ${h.tarih.split('-').reverse().join('.')}</option>`).join('')}</select>
+    ${d.haftalar.map((h) => `<option value="${h.hafta}"${d.hafta === h.hafta ? ' selected' : ''}>${h.hafta}. hafta · ${h.tarih.split('-').reverse().join('.')}</option>`).join('')}
+    ${baslangicVar ? `<option value="0"${d.hafta === 0 ? ' selected' : ''}>Başlangıç puanları</option>` : ''}</select>
     <span class="asama">${esc(ASAMALAR[d.asama])}</span></div>`;
 }
 
@@ -239,8 +240,7 @@ function puanEkrani() {
   if (!b) return `<h2>${donemAdi()} değerlendirmesi</h2><p class="bos">Puan vermek için adını seçip giriş yap.</p>
     <button class="dugme ana genis" data-is="kimlik">Adını seç</button>`;
   if (d.asama === 'hazirlik') return `<h2>${donemAdi()} · Maç bekleniyor</h2><p class="bos">Bu haftanın puanlaması maç bittikten sonra yönetici tarafından açılacak. Yalnızca o maçta oynayanlar birbirini değerlendirebilir.</p>
-    ${d.ben?.yonetici ? '<button class="dugme ana" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>' : ''}
-    ${d.baslangic_acik ? '<button class="dugme" data-is="baslangic">İlk maç öncesi başlangıç puanı ver</button>' : ''}`;
+    ${d.ben?.yonetici ? '<button class="dugme ana" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>' : ''}`;
   const acik = puanAcik();
   const digerleri = puanlanacaklar();
   const verilen = digerleri.length - puansizlar().length;
