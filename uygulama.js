@@ -130,11 +130,20 @@ const mevkiYazisi = (o) => o.mevki
 // Ekranlar -------------------------------------------------------------------
 
 const FORMA = '<svg viewBox="0 0 44 40" aria-hidden="true"><path d="M14 1c2 4 14 4 16 0l13 7-5 11-5-2v22H11V17l-5 2L1 8z"/></svg>';
+const TAC = '<svg class="ikon ikon-tac" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 16L0 5l6 5 6-8 6 8 6-5-2 11H2zm0 2h20v2H2v-2z"/></svg>';
+const CIRKEF = '<svg class="ikon ikon-cirkef" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l3 4c1.2-.5 2.6-.8 4-.8s2.8.3 4 .8l3-4 1 6c.6 1.2 1 2.5 1 4 0 4.4-4 8-9 8s-9-3.6-9-8c0-1.5.4-2.8 1-4l1-6zm4.5 9a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm5 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>';
 const CIZGILER = `<svg viewBox="0 0 100 142" aria-hidden="true"><rect x="3" y="3" width="94" height="136"/>
   <path d="M3 71h94M28 3v14h44V3M28 139v-14h44v14M42 3V.5h16V3M42 139v2.500h16V139"/><circle cx="50" cy="71" r="13"/></svg>`;
 const SATIR = { K: 8, D: 20, O: 32, F: 43 };
 
-function takimCiz(takim, ust) {
+function haftaBirincileri(tur) {
+  const oylar = (d.oduller ?? []).filter((o) => o.hafta === d.hafta && o.tur === tur);
+  if (!oylar.length) return new Set();
+  const en = Math.max(...oylar.map((o) => o.oy));
+  return new Set(oylar.filter((o) => o.oy === en).map((o) => o.alan));
+}
+
+function takimCiz(takim, ust, mvpSet, cirkefSet) {
   return HATLAR.map((m) => {
     const s = takim.filter((o) => o.yer === m).sort((a, b) => a.id - b.id);
     return s.map((o, i) => {
@@ -142,8 +151,9 @@ function takimCiz(takim, ust) {
       // Üç kişilik satırda kenarlar biraz dışa açılır.
       const sol = s.length === 3 ? [20, 50, 80][i] : x;
       const y = ust ? SATIR[m] : 100 - SATIR[m];
+      const rozet = `${mvpSet.has(o.id) ? `<span class="rozet rozet-mvp" title="Maçın oyuncusu">${TAC}</span>` : ''}${cirkefSet.has(o.id) ? `<span class="rozet rozet-cirkef" title="Maçın çirkefi">${CIRKEF}</span>` : ''}`;
       return `<li data-oyuncu="${o.id}" class="${ust ? 'a' : 'b'}${o.id === d.ben?.id ? ' ben' : ''}" style="left:${sol}%;top:${y}%" title="${esc(o.ad)} — ${o.gorev}: ${esc(MEVKI[o.gorev])}">
-        <span class="forma">${FORMA}<span>${o.ort == null ? '' : sayi(o.ort, 1)}</span><small class="gorev">${o.gorev}</small></span>
+        <span class="forma">${rozet}${FORMA}<span>${o.ort == null ? '' : sayi(o.ort, 1)}</span><small class="gorev">${o.gorev}</small></span>
         <span class="ad">${esc(o.ad)}</span></li>`;
     }).join('');
   }).join('');
@@ -177,8 +187,10 @@ function macEkrani() {
     ].filter(Boolean).join(' ');
     const ort = (x) => ortalamasiz === kadro.length ? '' : sayi(x, 2);
     const dizilis = (x) => x.length === 7 ? '<small class="dizilis">3–2–1</small>' : '';
+    const mvpSet = haftaBirincileri('mvp');
+    const cirkefSet = haftaBirincileri('cirkef');
     saha = `<div class="takim-adi a"><span><strong>Yelekliler</strong>${dizilis(t.a)}</span><strong>${ort(t.ortA)}</strong></div>
-      <ul class="saha">${CIZGILER}${takimCiz(t.a, true)}${takimCiz(t.b, false)}</ul>
+      <ul class="saha">${CIZGILER}${takimCiz(t.a, true, mvpSet, cirkefSet)}${takimCiz(t.b, false, mvpSet, cirkefSet)}</ul>
       <div class="takim-adi"><span><strong>Yeleksizler</strong>${dizilis(t.b)}</span><strong>${ort(t.ortB)}</strong></div>
       <p class="saha-notu">${not}</p>
       <details class="mevki-aciklama"><summary>Mevkiler nasıl kullanılıyor?</summary>
@@ -207,11 +219,11 @@ function macEkrani() {
 function odulEkrani() {
   if (!d.hafta) return '';
   const oylar = (d.oduller ?? []).filter((o) => o.hafta === d.hafta);
-  return `<section class="odul-kartlari bolum">${[['mvp','Maçın oyuncusu'],['cirkef','Maçın çirkefi']].map(([tur,ad]) => {
+  return `<section class="odul-kartlari bolum">${[['mvp','Maçın oyuncusu',TAC],['cirkef','Maçın çirkefi',CIRKEF]].map(([tur,ad,ikon]) => {
     const liste = oylar.filter((o) => o.tur === tur).sort((a,b) => b.oy-a.oy || a.alan-b.alan);
     const en = liste[0]?.oy;
     const birinciler = liste.filter((o) => o.oy === en);
-    return `<div class="odul-karti"><h2>${ad}</h2><p class="odul-sonuc">${birinciler.length ? birinciler.map((o) => esc(oyuncu(o.alan)?.ad ?? '')).join(' / ') : 'Henüz oy yok'}</p>
+    return `<div class="odul-karti odul-${tur}"><h2>${ikon}${ad}</h2><p class="odul-sonuc">${birinciler.length ? birinciler.map((o) => `${ikon}${esc(oyuncu(o.alan)?.ad ?? '')}`).join(' / ') : 'Henüz oy yok'}</p>
       ${en ? `<p class="soluk">${en} oy${birinciler.length > 1 ? ' · Eşitlik' : ''}</p>` : ''}
       ${puanAcik() ? `<label for="odul-${tur}">Senin seçimin</label><select class="yazi" id="odul-${tur}" data-odul="${tur}"><option value="">Seçim yok</option>
         ${asil().filter((o) => o.id !== d.ben?.id).map((o) => `<option value="${o.id}"${d.secimlerim[tur] === o.id ? ' selected' : ''}>${esc(o.ad)}</option>`).join('')}</select>` : ''}
@@ -248,13 +260,15 @@ function ligEkrani() {
   const donemler = [{hafta:0},...d.haftalar];
   const l = ligTablosu(d);
   const cirkef = [...l].filter((o) => o.cirkef).sort((a,b) => b.cirkef-a.cirkef);
+  const enMvp = Math.max(0, ...l.map((o) => o.mvp));
+  const enCirkef = Math.max(0, ...l.map((o) => o.cirkef));
   return `<div class="bolum-bas"><h2>Tüm zamanlar ligi</h2><span class="soluk">${l.length} oyuncu</span></div>
     <p class="soluk">Başlangıç ve her maçın puanı eşit ağırlıkla ortalamaya katılır. Örnek: 8 ve 7 → 7,50. Oynamayan veya henüz puan almayan oyuncuya o hafta 0 yazılmaz. Açık puanlama sonuçları geçicidir.</p>
     <div class="tablo-kaydir bolum"><table class="lig-tablosu"><thead><tr><th>#</th><th>Oyuncu</th><th>Genel ort.</th><th>Puanlanan dönem</th>${donemler.map((h) => `<th>${h.hafta ? `${h.hafta}. hafta` : 'Başlangıç'}</th>`).join('')}<th>Maçın oyuncusu oyu</th><th>Çirkef oyu</th></tr></thead><tbody>
-      ${l.map((o,i) => `<tr><td>${i+1}</td><th scope="row">${esc(o.ad)}${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th><td><strong>${o.genel == null ? '—' : sayi(o.genel,2)}</strong></td><td>${o.puanlar.length}</td>${donemler.map((h) => {
+      ${l.map((o,i) => `<tr><td>${i+1}</td><th scope="row">${o.mvp && o.mvp === enMvp ? TAC : ''}${o.cirkef && o.cirkef === enCirkef ? CIRKEF : ''}${esc(o.ad)}${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th><td><strong>${o.genel == null ? '—' : sayi(o.genel,2)}</strong></td><td>${o.puanlar.length}</td>${donemler.map((h) => {
         const p=o.puanlar.find((p) => p.hafta===h.hafta); return `<td>${p ? sayi(Number(p.puan),2) : '—'}</td>`;
       }).join('')}<td>${o.mvp}</td><td>${o.cirkef}</td></tr>`).join('')}</tbody></table></div>
-    <section class="bolum"><h2>En çok çirkef oyu alanlar</h2><p class="soluk">Bütün haftalardaki çirkef oylarının toplamı.</p><ol class="liste">${cirkef.map((o,i) => `<li><span class="sira">${i+1}</span><span class="kim">${esc(o.ad)}</span><strong>${o.cirkef} oy</strong></li>`).join('') || '<li class="soluk">İlk maç sonrası oylar burada görünecek.</li>'}</ol></section>`;
+    <section class="bolum"><h2>${CIRKEF}En çok çirkef oyu alanlar</h2><p class="soluk">Bütün haftalardaki çirkef oylarının toplamı.</p><ol class="liste">${cirkef.map((o,i) => `<li><span class="sira">${i+1}</span><span class="kim">${i === 0 ? CIRKEF : ''}${esc(o.ad)}</span><strong>${o.cirkef} oy</strong></li>`).join('') || '<li class="soluk">İlk maç sonrası oylar burada görünecek.</li>'}</ol></section>`;
 }
 
 function oyuncuEkrani() {
