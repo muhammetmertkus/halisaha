@@ -280,19 +280,56 @@ function puanEkrani() {
     }).join('')}</ul>`;
 }
 
+let ligGorunumu = 'genel';
 function ligEkrani() {
-  const donemler = [{hafta:0},...d.haftalar];
+  const donemler = [...d.haftalar].reverse();
+  const baslangicVar = d.ortalamalar.some((p) => p.hafta === 0);
+  if (ligGorunumu !== 'genel' && ligGorunumu !== 0 && !d.haftalar.some((h) => h.hafta === ligGorunumu)) {
+    ligGorunumu = 'genel';
+  }
   const l = ligTablosu(d);
-  const cirkef = [...l].filter((o) => o.cirkef).sort((a,b) => b.cirkef-a.cirkef);
-  const enMvp = Math.max(0, ...l.map((o) => o.mvp));
-  const enCirkef = Math.max(0, ...l.map((o) => o.cirkef));
-  return `<div class="bolum-bas"><h2>Tüm zamanlar ligi</h2><span class="soluk">${l.length} oyuncu</span></div>
-    <p class="soluk">Başlangıç ve her maçın puanı eşit ağırlıkla ortalamaya katılır. Örnek: 8 ve 7 → 7,50. Oynamayan veya henüz puan almayan oyuncuya o hafta 0 yazılmaz. Açık puanlama sonuçları geçicidir.</p>
-    <div class="tablo-kaydir bolum"><table class="lig-tablosu"><thead><tr><th>#</th><th>Oyuncu</th><th>Genel ort.</th><th>Puanlanan dönem</th>${donemler.map((h) => `<th>${h.hafta ? `${h.hafta}. hafta` : 'Başlangıç'}</th>`).join('')}<th>Maçın oyuncusu oyu</th><th>Çirkef oyu</th></tr></thead><tbody>
-      ${l.map((o,i) => `<tr><td>${i+1}</td><th scope="row">${o.mvp && o.mvp === enMvp ? TAC : ''}${o.cirkef && o.cirkef === enCirkef ? CIRKEF : ''}${esc(o.ad)}${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th><td><strong>${o.genel == null ? '—' : sayi(o.genel,2)}</strong></td><td>${o.puanlar.length}</td>${donemler.map((h) => {
-        const p=o.puanlar.find((p) => p.hafta===h.hafta); return `<td>${p ? sayi(Number(p.puan),2) : '—'}</td>`;
-      }).join('')}<td>${o.mvp}</td><td>${o.cirkef}</td></tr>`).join('')}</tbody></table></div>
-    <section class="bolum"><h2>${CIRKEF}En çok çirkef oyu alanlar</h2><p class="soluk">Bütün haftalardaki çirkef oylarının toplamı.</p><ol class="liste">${cirkef.map((o,i) => `<li><span class="sira">${i+1}</span><span class="kim">${i === 0 ? CIRKEF : ''}${esc(o.ad)}</span><strong>${o.cirkef} oy</strong></li>`).join('') || '<li class="soluk">İlk maç sonrası oylar burada görünecek.</li>'}</ol></section>`;
+  const seciliHafta = ligGorunumu === 'genel' ? null : ligGorunumu;
+  const haftaAdi = seciliHafta === 0 ? 'Başlangıç' : `${seciliHafta}. hafta`;
+  const oylarHafta = (id, tur) => (d.oduller ?? [])
+    .filter((v) => v.hafta === seciliHafta && v.alan === id && v.tur === tur)
+    .reduce((t, v) => t + v.oy, 0);
+  const satirlar = seciliHafta == null ? l : l
+    .map((o) => {
+      const hp = o.puanlar.find((p) => p.hafta === seciliHafta);
+      return {
+        ...o,
+        haftaPuan: hp ? Number(hp.puan) : null,
+        haftaMvp: seciliHafta ? oylarHafta(o.id, 'mvp') : 0,
+        haftaCirkef: seciliHafta ? oylarHafta(o.id, 'cirkef') : 0,
+      };
+    })
+    .sort((a, b) => (b.haftaPuan ?? -1) - (a.haftaPuan ?? -1) || (b.genel ?? -1) - (a.genel ?? -1) || (a.sira ?? a.id) - (b.sira ?? b.id));
+  const enMvp = Math.max(0, ...satirlar.map((o) => (seciliHafta == null ? o.mvp : o.haftaMvp)));
+  const enCirkef = Math.max(0, ...satirlar.map((o) => (seciliHafta == null ? o.cirkef : o.haftaCirkef)));
+  const cirkef = satirlar
+    .map((o) => ({ ...o, c: seciliHafta == null ? o.cirkef : o.haftaCirkef }))
+    .filter((o) => o.c)
+    .sort((a, b) => b.c - a.c);
+  return `<div class="bolum-bas"><h2>${seciliHafta == null ? 'Genel lig sıralaması' : `${haftaAdi} · Lig`}</h2><span class="soluk">${satirlar.length} oyuncu</span></div>
+    <div class="hafta-secimi"><label for="lig-gorunum">Görünüm</label><select class="yazi" id="lig-gorunum">
+      <option value="genel"${ligGorunumu === 'genel' ? ' selected' : ''}>Genel (tüm zamanlar)</option>
+      ${donemler.map((h) => `<option value="${h.hafta}"${ligGorunumu === h.hafta ? ' selected' : ''}>${h.hafta}. hafta · ${h.tarih.split('-').reverse().join('.')}</option>`).join('')}
+      ${baslangicVar ? `<option value="0"${ligGorunumu === 0 ? ' selected' : ''}>Başlangıç puanları</option>` : ''}
+    </select></div>
+    <p class="soluk">${seciliHafta == null
+      ? 'Tüm dönemlerin eşit ağırlıklı genel ortalaması, oynanan dönem sayısı ve toplam ödül oyları.'
+      : `${haftaAdi} puanı ve genel ortalama birlikte gösterilir. Oynamayan veya puan almayan oyuncuya 0 yazılmaz.`}</p>
+    <div class="tablo-kaydir bolum"><table class="lig-tablosu"><thead><tr><th>#</th><th>Oyuncu</th>${seciliHafta == null
+      ? '<th>Genel ort.</th><th>Dönem</th><th>MVP</th><th>Çirkef</th>'
+      : `<th>${haftaAdi}</th><th>Genel ort.</th><th>MVP</th><th>Çirkef</th>`}</tr></thead><tbody>
+      ${satirlar.map((o, i) => {
+        const mvp = seciliHafta == null ? o.mvp : o.haftaMvp;
+        const cir = seciliHafta == null ? o.cirkef : o.haftaCirkef;
+        return `<tr><td>${i + 1}</td><th scope="row">${mvp && mvp === enMvp ? TAC : ''}${cir && cir === enCirkef ? CIRKEF : ''}${esc(o.ad)}${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th>${seciliHafta == null
+          ? `<td><strong>${o.genel == null ? '—' : sayi(o.genel, 2)}</strong></td><td>${o.puanlar.length}</td>`
+          : `<td><strong>${o.haftaPuan == null ? '—' : sayi(o.haftaPuan, 2)}</strong></td><td>${o.genel == null ? '—' : sayi(o.genel, 2)}</td>`}<td>${mvp}</td><td>${cir}</td></tr>`;
+      }).join('')}</tbody></table></div>
+    <section class="bolum"><h2>${CIRKEF}${seciliHafta == null ? 'En çok çirkef oyu alanlar' : `${haftaAdi} · Çirkef oyları`}</h2><p class="soluk">${seciliHafta == null ? 'Bütün haftalardaki çirkef oylarının toplamı.' : 'Bu haftadaki çirkef oyları.'}</p><ol class="liste">${cirkef.map((o, i) => `<li><span class="sira">${i + 1}</span><span class="kim">${i === 0 ? CIRKEF : ''}${esc(o.ad)}</span><strong>${o.c} oy</strong></li>`).join('') || '<li class="soluk">Henüz çirkef oyu yok.</li>'}</ol></section>`;
 }
 
 function oyuncuEkrani() {
@@ -702,6 +739,11 @@ document.addEventListener('click', async (e) => {
 
 document.addEventListener('change', async (e) => {
   try {
+    if (e.target.id === 'lig-gorunum') {
+      ligGorunumu = e.target.value === 'genel' ? 'genel' : Number(e.target.value);
+      ciz();
+      return;
+    }
     if (e.target.id === 'hafta-sec') {
       if (bekleyen) { e.target.value=String(seciliHafta); return; }
       await haftayaGec(Number(e.target.value));
