@@ -767,19 +767,19 @@ begin
   if p_kapsam='donem' then
     if p_hafta is null or p_hafta<0 then return jsonb_build_object('hata','Geçersiz hafta.'); end if;
     if p_hafta=0 then
-      delete from public.puanlar;
+      delete from public.puanlar where true;
     else
       delete from public.hafta_puanlari where hafta=p_hafta;
       delete from public.hafta_odulleri where hafta=p_hafta;
     end if;
     return public.hafta_durumu(p_anahtar,p_hafta);
   elsif p_kapsam='tumu' then
-    delete from public.hafta_odulleri;
-    delete from public.hafta_puanlari;
-    delete from public.puanlar;
-    delete from public.sabit_takimlar;
-    delete from public.katilim;
-    delete from public.maclar;
+    delete from public.hafta_odulleri where true;
+    delete from public.hafta_puanlari where true;
+    delete from public.puanlar where true;
+    delete from public.sabit_takimlar where true;
+    delete from public.katilim where true;
+    delete from public.maclar where true;
     insert into public.maclar(hafta,tarih) values(1,public.mac_tarihi(now()));
     return public.hafta_durumu(p_anahtar,1);
   end if;
