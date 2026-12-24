@@ -303,6 +303,7 @@ function ciz() {
   $('#hafta-kontrol').innerHTML = haftaKontrolu();
   $('#kimlik').hidden = false;
   $('#kimlik').textContent = ben()?.ad ?? 'Adını seç';
+  $('#rol-etiketi').hidden = !d.ben?.yonetici;
 
   // Yeniden çizimden sonra odak ve sahadaki oyuncuların eski yerleri korunur.
   const o = document.activeElement?.dataset;
