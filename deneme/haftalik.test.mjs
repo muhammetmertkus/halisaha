@@ -17,12 +17,11 @@ async function hazirla(t) {
   return {...v,c,durum,kadro,asama,puan,anahtarlar};
 }
 
-test('ilk hafta hazırlanır; gelecek maç puanlanamaz, kadro ve hafta yönetimi yetkilidir',async(t) => {
+test('ilk hafta hazırlanır; yönetici puanlamayı istediği zaman açar, kadro ve hafta yönetimi yetkilidir',async(t) => {
   const {db,c,durum,kadro,asama,puan}=await hazirla(t);
   let d=await durum();
   assert.equal(d.hafta,1); assert.equal(d.asama,'hazirlik'); assert.equal(d.baslangic_acik,true);
   assert.equal(d.oyuncular.length,20);
-  assert.match((await asama('puanlama')).hata,/maç bittikten/);
   assert.match((await puan(1,2,8)).hata,/açık değil/);
   assert.match((await c('hafta_kadro_kaydet',{p_hafta:1,p_oyuncular:[1,2]},1)).hata,/yönetici/);
   assert.match((await c('hafta_asama_kaydet',{p_hafta:1,p_asama:'puanlama'},1)).hata,/yönetici/);
@@ -31,9 +30,6 @@ test('ilk hafta hazırlanır; gelecek maç puanlanamaz, kadro ve hafta yönetimi
   await kadro([6,1,2,3]);
   assert.deepEqual((await durum()).gelenler,[6,1,2,3]);
   assert.match((await c('hafta_ekle',{p_tarih:'2030-01-01'})).hata,/tamamla/);
-  await db.exec("update public.maclar set tarih=current_date-1 where hafta=1;");
-  // Tarih değişimi testte yapılır; katılım da aynı maç tarihine taşınır.
-  await kadro([6,1,2,3]);
   d=await asama('puanlama'); assert.equal(d.asama,'puanlama');
   assert.match((await kadro([1,2])).hata,/hazırlıkta/);
   assert.match((await c('hafta_kendi_katilim',{p_hafta:1,p_geliyor:false},1)).hata,/kapandı/);

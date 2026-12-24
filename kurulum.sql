@@ -604,8 +604,6 @@ begin
   if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
   select * into m from public.maclar where hafta=p_hafta for update;
   if m.asama='hazirlik' and p_asama='puanlama' then
-    if now() < ((m.tarih::timestamp + interval '1 hour') at time zone 'Europe/Istanbul') then
-      return jsonb_build_object('hata','Puanlama maç bittikten sonra, saat 01.00’de açılabilir.'); end if;
     if (select count(*) from public.katilim where mac=m.tarih) not between 2 and 14 then
       return jsonb_build_object('hata','Maça katılan 2–14 oyuncuyu seç.'); end if;
   elsif not (m.asama='puanlama' and p_asama='tamamlandi') or p_asama is null or m.hafta is null then

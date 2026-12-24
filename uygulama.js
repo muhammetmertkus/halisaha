@@ -188,8 +188,7 @@ function macEkrani() {
   const satir = (o, i) => `<li><span class="sira">${i + 1}</span><span class="kim">${esc(o.ad)}</span><span class="soluk" title="${o.mevki ? esc(MEVKI[o.mevki]) : ''}">${o.mevki ?? ''}</span></li>`;
   const yonetim = !d.ben?.yonetici ? '' : `<div class="hafta-yonetim">
     ${d.asama === 'hazirlik' ? `<button class="dugme ana" data-is="kadro">Bu haftanın kadrosunu seç</button>
-      <button class="dugme" data-is="asama" data-deger="puanlama" ${d.mac_bitti ? '' : 'disabled'}>Maç bitti · Puanlamayı aç</button>
-      ${!d.mac_bitti ? '<p class="soluk">Puanlama, maç tarihinde saat 01.00’den sonra açılır.</p>' : ''}` : ''}
+      <button class="dugme" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>` : ''}
     ${d.asama === 'puanlama' ? '<button class="dugme ana" data-is="asama" data-deger="tamamlandi">Puanlamayı tamamla</button>' : ''}
     ${d.asama === 'tamamlandi' && d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme ana" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}
     </div>`;
@@ -219,7 +218,8 @@ function puanEkrani() {
   if (!b) return `<h2>${donemAdi()} değerlendirmesi</h2><p class="bos">Puan vermek için adını seçip giriş yap.</p>
     <button class="dugme ana genis" data-is="kimlik">Adını seç</button>`;
   if (d.asama === 'hazirlik') return `<h2>${donemAdi()} · Maç bekleniyor</h2><p class="bos">Bu haftanın puanlaması maç bittikten sonra yönetici tarafından açılacak. Yalnızca o maçta oynayanlar birbirini değerlendirebilir.</p>
-    ${d.baslangic_acik ? '<button class="dugme ana" data-is="baslangic">İlk maç öncesi başlangıç puanı ver</button>' : ''}`;
+    ${d.ben?.yonetici ? '<button class="dugme ana" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>' : ''}
+    ${d.baslangic_acik ? '<button class="dugme" data-is="baslangic">İlk maç öncesi başlangıç puanı ver</button>' : ''}`;
   const acik = puanAcik();
   const digerleri = puanlanacaklar();
   const verilen = digerleri.length - puansizlar().length;
