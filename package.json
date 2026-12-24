@@ -5,7 +5,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node scripts/yayin-hazirla.mjs",
-    "test": "node --test deneme/",
+    "test": "node --test deneme/*.test.mjs",
     "start": "node deneme/sunucu.mjs",
     "local": "node deneme/sunucu.mjs --yerel",
     "demo": "node deneme/sunucu.mjs --ornek"
