@@ -359,8 +359,13 @@ function oyEkrani() {
   const filtre = (k, ad) => `<div><label for="oy-${k}">${ad}</label><select class="yazi" id="oy-${k}" data-oy-filtre="${k}" aria-controls="oy-tablosu">
     <option value="">Herkes</option>${kisiler.map((o) => `<option value="${o.id}"${oyFiltresi[k] === String(o.id) ? ' selected' : ''}>${esc(o.ad)}</option>`).join('')}</select></div>`;
   const y = d.ben?.yonetici;
+  const verenler = [...new Set(tumu.map((o) => o.veren))].map((id) => oyuncu(id)).filter(Boolean);
   return `<div class="bolum-bas"><h2>${donemAdi()} · Verilen puanlar</h2><span class="soluk" aria-live="polite">${oylar.length} / ${tumu.length} oy</span></div>
     <p class="soluk">Giriş yapan oyuncular, verilen puanları isimleriyle görebilir.</p>
+    <div class="puan-verenler">
+      <p class="soluk">Puan verenler (${verenler.length} kişi):</p>
+      <div class="veren-listesi">${verenler.length ? verenler.map((o) => `<span class="veren-etiket">${esc(o.ad)}</span>`).join('') : '<span class="soluk">Henüz kimse puan vermedi.</span>'}</div>
+    </div>
     <div class="oy-filtreleri">${filtre('veren', 'Puan veren')}${filtre('alan', 'Puan alan')}</div>
     <table class="oy-tablosu" id="oy-tablosu"><thead><tr><th scope="col">Puan veren</th><th scope="col">Puan alan</th><th scope="col">Puan</th>${y ? '<th scope="col"></th>' : ''}</tr></thead>
       <tbody>${oylar.map((o) => `<tr><td>${esc(oyuncu(o.veren)?.ad ?? '')}</td><td>${esc(oyuncu(o.alan)?.ad ?? '')}</td><td><strong>${o.puan}</strong><span class="soluk"> / 10</span></td>${y ? `<td><button type="button" class="dugme" data-is="oy-sil" data-veren="${o.veren}" data-alan="${o.alan}">Sil</button></td>` : ''}</tr>`).join('') ||

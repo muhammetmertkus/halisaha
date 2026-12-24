@@ -211,4 +211,7 @@ a { color: var(--kirec); }
 .lig-tablosu strong { color: var(--yelek); font-size: 1.1rem; }
 @media (min-width: 40rem) { .odul-kartlari { grid-template-columns: 1fr 1fr; } }
 .sekmeler a[hidden] { display: none; }
+.puan-verenler { margin: .75rem 0 1rem; }
+.veren-listesi { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.veren-etiket { padding: .25rem .6rem; border-radius: 999px; background: var(--zemin); border: 1px solid var(--zemin-2); font-size: .9375rem; font-weight: 600; }
 @media (max-width: 28rem) { .sekmeler a { font-size: .875rem; padding: .9rem .15rem; } }
