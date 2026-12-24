@@ -71,10 +71,15 @@ async function yenile() {
 }
 
 function uygula(s) {
-  if (seciliHafta === null) seciliHafta = s.hafta;
+  const ilk = seciliHafta === null;
+  if (ilk) seciliHafta = s.hafta;
   if (saklanan.al() && !s.ben) saklanan.yaz(null);
   const ayni = d && JSON.stringify(d) === JSON.stringify(s);
   d = s;
+  if (ilk && !bekleyen) {
+    const hedef = sekmeIcinHafta(sekme());
+    if (hedef != null && hedef !== seciliHafta) { haftayaGec(hedef); return; }
+  }
   if (!ayni) ciz();
 }
 
@@ -95,6 +100,21 @@ const puansizlar = () => puanlanacaklar().filter((o) => !(o.id in d.puanlarim));
 const puanAcik = () => d.hafta === 0 ? (d.baslangic_acik || !!d.ben?.yonetici) : d.asama === 'puanlama' && d.gelenler.includes(d.ben?.id);
 const ASAMALAR = { hazirlik: 'Kadro hazırlanıyor', puanlama: 'Maç sonrası puanlama açık', tamamlandi: 'Hafta tamamlandı', baslangic: 'Başlangıç puanları' };
 const donemAdi = () => d.hafta === 0 ? 'Başlangıç' : `${d.hafta}. hafta`;
+function sekmeIcinHafta(s) {
+  if (!d?.haftalar?.length) return null;
+  if (s === 'puanla') {
+    const acik = [...d.haftalar].reverse().find((h) => h.asama === 'puanlama');
+    if (acik) return acik.hafta;
+    if (d.asama === 'hazirlik') {
+      const biten = [...d.haftalar].reverse().find((h) => h.asama !== 'hazirlik');
+      if (biten) return biten.hafta;
+    }
+  } else if (s === 'mac') {
+    const son = d.haftalar.at(-1);
+    if (son && son.asama === 'hazirlik') return son.hafta;
+  }
+  return null;
+}
 async function haftayaGec(hafta) {
   seciliHafta = hafta;
   await yenile();
@@ -204,7 +224,8 @@ function macEkrani() {
     ${d.asama === 'hazirlik' ? `<button class="dugme ana" data-is="kadro">Bu haftanın kadrosunu seç</button>
       <button class="dugme" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>` : ''}
     ${d.asama === 'puanlama' ? `<button class="dugme ana" data-is="asama" data-deger="tamamlandi">Puanlamayı tamamla</button>
-      <button class="dugme" data-is="asama" data-deger="hazirlik">Hazırlığa dön</button>` : ''}
+      <button class="dugme" data-is="asama" data-deger="hazirlik">Hazırlığa dön</button>
+      ${d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}` : ''}
     ${d.asama === 'tamamlandi' ? `<button class="dugme" data-is="asama" data-deger="puanlama">Puanlamayı yeniden aç</button>
       ${d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme ana" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}` : ''}
     ${kadro.length >= 2 ? '<button class="dugme" data-is="takim-duzenle">Takımları düzenle</button>' : ''}
@@ -319,7 +340,8 @@ function yonetimEkrani() {
         ${d.hafta > 0 && d.asama === 'hazirlik' ? `<button class="dugme ana" data-is="kadro">Bu haftanın kadrosunu seç</button>
           <button class="dugme" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>` : ''}
         ${d.hafta > 0 && d.asama === 'puanlama' ? `<button class="dugme ana" data-is="asama" data-deger="tamamlandi">Puanlamayı tamamla</button>
-          <button class="dugme" data-is="asama" data-deger="hazirlik">Hazırlığa dön</button>` : ''}
+          <button class="dugme" data-is="asama" data-deger="hazirlik">Hazırlığa dön</button>
+          ${d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}` : ''}
         ${d.hafta > 0 && d.asama === 'tamamlandi' ? `<button class="dugme" data-is="asama" data-deger="puanlama">Puanlamayı yeniden aç</button>
           ${d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme ana" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}` : ''}
         ${d.hafta > 0 && kadro.length >= 2 ? '<button class="dugme" data-is="takim-duzenle">Takımları düzenle</button>' : ''}
@@ -699,7 +721,12 @@ document.addEventListener('change', async (e) => {
   } catch(h) { uyar(h.message); await yenile(); }
 });
 
-addEventListener('hashchange', () => { ciz(); scrollTo(0, 0); });
+addEventListener('hashchange', async () => {
+  const hedef = sekmeIcinHafta(sekme());
+  if (hedef != null && hedef !== seciliHafta && !bekleyen) await haftayaGec(hedef);
+  else ciz();
+  scrollTo(0, 0);
+});
 document.addEventListener('visibilitychange', yenile);
 
 if (ADRES && ANAHTAR) {

@@ -185,3 +185,15 @@ test('yönetici puan dökümü görünürlüğünü herkes, yönetici veya seçi
   assert.equal((await c('hafta_durumu',{p_hafta:0},2)).oylar.length,1);
   assert.equal((await c('hafta_durumu',{p_hafta:0},3)).oylar.length,0);
 });
+
+test('puanlama açıkken sonraki hafta oluşturulabilir; iki hafta aynı anda bağımsız yürür',async(t)=>{
+  const {c,kadro,asama,puan}=await hazirla(t);
+  await kadro([1,2,3,6]); await asama('puanlama');
+  let d=await c('hafta_ekle',{p_tarih:'2030-01-11'});
+  assert.equal(d.hafta,2); assert.equal(d.asama,'hazirlik');
+  d=await puan(1,3,9);
+  assert.equal(d.hafta,1); assert.equal(d.asama,'puanlama');
+  await kadro([1,2,6,20],2);
+  assert.deepEqual((await c('hafta_durumu',{p_hafta:2})).gelenler,[1,2,6,20]);
+  assert.deepEqual((await c('hafta_durumu',{p_hafta:1})).gelenler,[1,2,3,6]);
+});

@@ -637,7 +637,7 @@ begin
   -- Tek seferde yalnızca bir yeni hafta açılabilir.
   lock table public.maclar in share row exclusive mode;
   select * into m from public.maclar order by hafta desc limit 1;
-  if m.asama<>'tamamlandi' then return jsonb_build_object('hata','Önce mevcut haftanın puanlamasını tamamla.'); end if;
+  if m.asama='hazirlik' then return jsonb_build_object('hata','Önce mevcut haftayı hazırlıktan çıkar veya tamamla.'); end if;
   if p_tarih is null or p_tarih<=m.tarih then return jsonb_build_object('hata','Yeni maç tarihi önceki maçtan sonra olmalı.'); end if;
   insert into public.maclar(hafta,tarih) values(m.hafta+1,p_tarih);
   return public.hafta_durumu(p_anahtar,m.hafta+1);
