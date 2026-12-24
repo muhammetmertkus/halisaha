@@ -309,7 +309,41 @@ function oyEkrani() {
     ${y ? '<div class="bolum"><button type="button" class="dugme" data-is="sifirla">Puanları / veritabanını sıfırla</button></div>' : ''}`;
 }
 
-const EKRANLAR = { mac: macEkrani, puanla: puanEkrani, oyuncular: oyuncuEkrani, oylar: oyEkrani, lig: ligEkrani };
+function yonetimEkrani() {
+  if (!d.ben?.yonetici) return `<h2>Yönetim</h2><p class="bos">Bu bölüm yalnızca yöneticiler içindir.</p>`;
+  const kadro = asil();
+  return `<div class="bolum-bas"><h2>Yönetim paneli</h2><span class="soluk">${donemAdi()}</span></div>
+    <section class="bolum"><h3>Hafta ve maç ayarları</h3>
+      <div class="hafta-yonetim">
+        ${d.hafta > 0 && d.asama === 'hazirlik' ? `<button class="dugme ana" data-is="kadro">Bu haftanın kadrosunu seç</button>
+          <button class="dugme" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>` : ''}
+        ${d.hafta > 0 && d.asama === 'puanlama' ? `<button class="dugme ana" data-is="asama" data-deger="tamamlandi">Puanlamayı tamamla</button>
+          <button class="dugme" data-is="asama" data-deger="hazirlik">Hazırlığa dön</button>` : ''}
+        ${d.hafta > 0 && d.asama === 'tamamlandi' ? `<button class="dugme" data-is="asama" data-deger="puanlama">Puanlamayı yeniden aç</button>
+          ${d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme ana" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}` : ''}
+        ${d.hafta > 0 && kadro.length >= 2 ? '<button class="dugme" data-is="takim-duzenle">Takımları düzenle</button>' : ''}
+        ${d.hafta > 0 ? `<button class="dugme" data-is="tarih-duzenle">Tarihi değiştir</button>
+          <select class="yazi" id="denge-modu-yonetim" data-denge-modu aria-label="Takım puan hesabı" ${bekleyen ? 'disabled' : ''}>
+            <option value="genel"${d.denge_modu !== 'onceki' ? ' selected' : ''}>Takım hesabı: Genel ortalama</option>
+            <option value="onceki"${d.denge_modu === 'onceki' ? ' selected' : ''}>Takım hesabı: Önceki hafta puanı</option>
+          </select>` : ''}
+        ${d.hafta !== 0 ? '<button class="dugme" data-is="baslangic">Başlangıç puanlarını düzenle</button>' : ''}
+      </div>
+    </section>
+    <section class="bolum"><div class="bolum-bas"><h3>Oyuncular, PIN ve yetkiler</h3><button type="button" class="dugme ana" data-is="ekle">Oyuncu ekle</button></div>
+      <ul class="liste">${d.oyuncular.map((o) => `<li><span class="kim">${esc(o.ad)}${o.yonetici ? ' <small class="admin-etiket">ADMIN</small>' : ''}<small>${o.kayitli ? 'PIN tanımlı' : 'PIN yok'}</small></span>
+        <button type="button" class="dugme" data-is="duzenle" data-kim="${o.id}">Düzenle / PIN / Yetki</button></li>`).join('')}</ul>
+      ${d.arsiv.length ? `<details class="bolum"><summary>Silinen oyuncular (${d.arsiv.length})</summary><ul class="liste">${d.arsiv.map((o) => `<li><span class="kim">${esc(o.ad)}</span><button class="dugme" data-is="geri-al" data-kim="${o.id}">Geri ekle</button></li>`).join('')}</ul></details>` : ''}
+    </section>
+    <section class="bolum"><h3>Puanlar ve veritabanı</h3>
+      <div class="hafta-yonetim">
+        <a class="dugme baglanti" href="#oylar">Verilen puanları gör / oy sil</a>
+        <button type="button" class="dugme" data-is="sifirla">Puanları / veritabanını sıfırla</button>
+      </div>
+    </section>`;
+}
+
+const EKRANLAR = { mac: macEkrani, puanla: puanEkrani, oyuncular: oyuncuEkrani, oylar: oyEkrani, lig: ligEkrani, yonetim: yonetimEkrani };
 const sekme = () => (Object.hasOwn(EKRANLAR, location.hash.slice(1)) ? location.hash.slice(1) : 'mac');
 
 function ciz() {
@@ -323,6 +357,7 @@ function ciz() {
   $('#kimlik').hidden = false;
   $('#kimlik').textContent = ben()?.ad ?? 'Adını seç';
   $('#rol-etiketi').hidden = !d.ben?.yonetici;
+  $('#sekme-yonetim').hidden = !d.ben?.yonetici;
 
   // Yeniden çizimden sonra odak ve sahadaki oyuncuların eski yerleri korunur.
   const o = document.activeElement?.dataset;
@@ -582,7 +617,7 @@ const ISLER = {
   ekle: eklePenceresi,
   duzenle: (e) => duzenlePenceresi(oyuncu(Number(e.dataset.kim))),
   katil: (e) => degistir('hafta_kendi_katilim', { p_hafta: d.hafta, p_geliyor: !!e.dataset.deger }),
-  baslangic: () => haftayaGec(0),
+  baslangic: () => { if (location.hash === '#yonetim') location.hash = '#puanla'; return haftayaGec(0); },
   kadro: kadroPenceresi,
   'takim-duzenle': takimDuzenlePenceresi,
   'tarih-duzenle': tarihDuzenlePenceresi,
@@ -621,7 +656,7 @@ document.addEventListener('change', async (e) => {
       await haftayaGec(Number(e.target.value));
       return;
     }
-    if (e.target.id === 'denge-modu') {
+    if (e.target.id === 'denge-modu' || e.target.hasAttribute('data-denge-modu')) {
       if (bekleyen) { e.target.value = d.denge_modu ?? 'genel'; return; }
       await degistir('hafta_denge_kaydet', { p_hafta: d.hafta, p_mod: e.target.value });
       return;
