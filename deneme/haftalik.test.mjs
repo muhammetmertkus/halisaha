@@ -140,3 +140,19 @@ test('yönetici denge modunu (genel/önceki) ve maça özel takımları belirley
   d=await c('hafta_takim_kaydet',{p_hafta:2,p_takimlar:null});
   assert.equal(d.sabit_takimlar,null);
 });
+
+test('yönetici tekil oy silebilir, dönem veya tüm veritabanını sıfırlayabilir',async(t)=>{
+  const {c,kadro,asama,puan}=await hazirla(t);
+  await puan(0,3,8);
+  await kadro([1,2,3,6]); await asama('puanlama'); await puan(1,3,6);
+  await c('hafta_odul_ver',{p_hafta:1,p_tur:'mvp',p_alan:3},1);
+  assert.match((await c('hafta_oy_sil',{p_hafta:1,p_veren:1,p_alan:3},1)).hata,/yönetici/);
+  let d=await c('hafta_oy_sil',{p_hafta:1,p_veren:1,p_alan:3});
+  assert.equal(d.oylar.length,0);
+  assert.match((await c('veritabani_sifirla',{p_kapsam:'tumu'},1)).hata,/yönetici/);
+  d=await c('veritabani_sifirla',{p_kapsam:'donem',p_hafta:0});
+  assert.equal(d.oylar.length,0);
+  d=await c('veritabani_sifirla',{p_kapsam:'tumu'});
+  assert.equal(d.hafta,1); assert.equal(d.haftalar.length,1); assert.equal(d.gelenler.length,0);
+  assert.equal(d.oyuncular.length,20);
+});

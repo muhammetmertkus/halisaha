@@ -735,14 +735,57 @@ begin
   return public.hafta_durumu(p_anahtar,p_hafta);
 end $$;
 
+create or replace function public.hafta_oy_sil(p_anahtar uuid,p_hafta int,p_veren int,p_alan int)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar);
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  if p_hafta is null or p_hafta<0 then return jsonb_build_object('hata','Geçersiz hafta.'); end if;
+  if p_hafta=0 then
+    delete from public.puanlar where veren=p_veren and alan=p_alan;
+  else
+    delete from public.hafta_puanlari where hafta=p_hafta and veren=p_veren and alan=p_alan;
+  end if;
+  return public.hafta_durumu(p_anahtar,p_hafta);
+end $$;
+
+create or replace function public.veritabani_sifirla(p_anahtar uuid,p_kapsam text,p_hafta int default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar);
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  if p_kapsam='donem' then
+    if p_hafta is null or p_hafta<0 then return jsonb_build_object('hata','Geçersiz hafta.'); end if;
+    if p_hafta=0 then
+      delete from public.puanlar;
+    else
+      delete from public.hafta_puanlari where hafta=p_hafta;
+      delete from public.hafta_odulleri where hafta=p_hafta;
+    end if;
+    return public.hafta_durumu(p_anahtar,p_hafta);
+  elsif p_kapsam='tumu' then
+    delete from public.hafta_odulleri;
+    delete from public.hafta_puanlari;
+    delete from public.puanlar;
+    delete from public.sabit_takimlar;
+    delete from public.katilim;
+    delete from public.maclar;
+    insert into public.maclar(hafta,tarih) values(1,public.mac_tarihi(now()));
+    return public.hafta_durumu(p_anahtar,1);
+  end if;
+  return jsonb_build_object('hata','Geçersiz sıfırlama kapsamı.');
+end $$;
+
 revoke execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
   public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
   public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int),
-  public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb) from public,anon,authenticated;
+  public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb),
+  public.hafta_oy_sil(uuid,int,int,int),public.veritabani_sifirla(uuid,text,int) from public,anon,authenticated;
 grant execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
   public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
   public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int),
-  public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb) to anon;
+  public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb),
+  public.hafta_oy_sil(uuid,int,int,int),public.veritabani_sifirla(uuid,text,int) to anon;
 
 create or replace function public.hafta_kendi_katilim(p_anahtar uuid,p_hafta int,p_geliyor boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$

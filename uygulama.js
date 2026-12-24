@@ -296,12 +296,14 @@ function oyEkrani() {
     (!oyFiltresi.alan || o.alan === Number(oyFiltresi.alan)));
   const filtre = (k, ad) => `<div><label for="oy-${k}">${ad}</label><select class="yazi" id="oy-${k}" data-oy-filtre="${k}" aria-controls="oy-tablosu">
     <option value="">Herkes</option>${kisiler.map((o) => `<option value="${o.id}"${oyFiltresi[k] === String(o.id) ? ' selected' : ''}>${esc(o.ad)}</option>`).join('')}</select></div>`;
+  const y = d.ben?.yonetici;
   return `<div class="bolum-bas"><h2>${donemAdi()} · Verilen puanlar</h2><span class="soluk" aria-live="polite">${oylar.length} / ${tumu.length} oy</span></div>
     <p class="soluk">Giriş yapan oyuncular, verilen puanları isimleriyle görebilir.</p>
     <div class="oy-filtreleri">${filtre('veren', 'Puan veren')}${filtre('alan', 'Puan alan')}</div>
-    <table class="oy-tablosu" id="oy-tablosu"><thead><tr><th scope="col">Puan veren</th><th scope="col">Puan alan</th><th scope="col">Puan</th></tr></thead>
-      <tbody>${oylar.map((o) => `<tr><td>${esc(oyuncu(o.veren)?.ad ?? '')}</td><td>${esc(oyuncu(o.alan)?.ad ?? '')}</td><td><strong>${o.puan}</strong><span class="soluk"> / 10</span></td></tr>`).join('') ||
-        '<tr><td colspan="3" class="bos">Bu seçimde gösterilecek puan yok.</td></tr>'}</tbody></table>`;
+    <table class="oy-tablosu" id="oy-tablosu"><thead><tr><th scope="col">Puan veren</th><th scope="col">Puan alan</th><th scope="col">Puan</th>${y ? '<th scope="col"></th>' : ''}</tr></thead>
+      <tbody>${oylar.map((o) => `<tr><td>${esc(oyuncu(o.veren)?.ad ?? '')}</td><td>${esc(oyuncu(o.alan)?.ad ?? '')}</td><td><strong>${o.puan}</strong><span class="soluk"> / 10</span></td>${y ? `<td><button type="button" class="dugme" data-is="oy-sil" data-veren="${o.veren}" data-alan="${o.alan}">Sil</button></td>` : ''}</tr>`).join('') ||
+        `<tr><td colspan="${y ? 4 : 3}" class="bos">Bu seçimde gösterilecek puan yok.</td></tr>`}</tbody></table>
+    ${y ? '<div class="bolum"><button type="button" class="dugme" data-is="sifirla">Puanları / veritabanını sıfırla</button></div>' : ''}`;
 }
 
 const EKRANLAR = { mac: macEkrani, puanla: puanEkrani, oyuncular: oyuncuEkrani, oylar: oyEkrani, lig: ligEkrani };
@@ -496,6 +498,26 @@ function takimDuzenlePenceresi() {
   say();
 }
 
+function sifirlaPenceresi() {
+  ac(`<h2>Puanları / veritabanını sıfırla</h2>
+    <p class="soluk">Oyuncular ve PIN'leri korunur. Ne sıfırlansın?</p>
+    <div class="yonetim">
+      <button class="dugme" value="donem">${esc(donemAdi())} puanlarını sil</button>
+      <button class="dugme" value="tumu">Tüm sezon puanlarını ve haftaları sıfırla (1. haftaya dön)</button>
+    </div>
+    <div class="pencere-alt">${VAZGEC}</div>`,
+  async (_v, is) => {
+    const mesaj = is === 'tumu'
+      ? 'TÜM haftalar, tüm puanlar ve ödüller silinip 1. haftaya dönülsün mü? Bu işlem geri alınamaz.'
+      : `${donemAdi()} dönemindeki tüm puanlar ve ödüller silinsin mi?`;
+    if (!confirm(mesaj)) return;
+    const s = await cagir('veritabani_sifirla', { p_anahtar: saklanan.al(), p_kapsam: is, p_hafta: d.hafta });
+    if (is === 'tumu') seciliHafta = s.hafta;
+    uygula(s);
+    pencere.close();
+  });
+}
+
 function asamaPenceresi(asama) {
   const kapat=asama==='tamamlandi';
   ac(`<h2>${kapat ? 'Puanlama tamamlansın mı?' : 'Maç sonrası puanlamayı aç'}</h2>
@@ -543,6 +565,8 @@ const ISLER = {
   'takim-duzenle': takimDuzenlePenceresi,
   asama: (e) => asamaPenceresi(e.dataset.deger),
   'hafta-ekle': yeniHaftaPenceresi,
+  'oy-sil': (e) => degistir('hafta_oy_sil', { p_hafta: d.hafta, p_veren: Number(e.dataset.veren), p_alan: Number(e.dataset.alan) }),
+  sifirla: sifirlaPenceresi,
   'geri-al': (e) => { const o=oyuncu(Number(e.dataset.kim)); return degistir('oyuncu_kaydet', {p_oyuncu:o.id,p_ad:o.ad,p_aktif:true}); },
   puan: (e) => {
     const kim = Number(e.dataset.kim);
