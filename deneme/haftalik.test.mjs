@@ -171,3 +171,17 @@ test('yönetici tarih değiştirebilir, kendi PINini ve başkasına yönetici ye
   d=await c('pin_kaydet',{p_oyuncu:6,p_pin:'2137'});
   assert.equal(d.hata,undefined);
 });
+
+test('yönetici puan dökümü görünürlüğünü herkes, yönetici veya seçili oyuncular yapabilir',async(t)=>{
+  const {c}=await hazirla(t);
+  await c('hafta_puan_ver',{p_hafta:0,p_alan:2,p_puan:8},1);
+  assert.equal((await c('hafta_durumu',{p_hafta:0},2)).oylar.length,1);
+  assert.match((await c('oy_gorunurluk_kaydet',{p_mod:'yonetici'},1)).hata,/yönetici/);
+  await c('oy_gorunurluk_kaydet',{p_mod:'yonetici'});
+  let u2=await c('hafta_durumu',{p_hafta:0},2);
+  assert.equal(u2.oy_gorebilir,false); assert.equal(u2.oylar.length,0);
+  assert.equal((await c('hafta_durumu',{p_hafta:0},6)).oylar.length,1);
+  await c('oy_gorunurluk_kaydet',{p_mod:'secili',p_gorenler:[2]});
+  assert.equal((await c('hafta_durumu',{p_hafta:0},2)).oylar.length,1);
+  assert.equal((await c('hafta_durumu',{p_hafta:0},3)).oylar.length,0);
+});

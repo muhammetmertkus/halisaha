@@ -483,6 +483,13 @@ language sql stable set search_path = '' as $$
 $$;
 revoke execute on function public.lig_ortalamalari() from public,anon,authenticated;
 
+create table if not exists public.ayarlar (
+  ad text primary key,
+  deger jsonb not null
+);
+alter table public.ayarlar enable row level security;
+revoke all on public.ayarlar from public, anon, authenticated;
+
 create or replace function public.hafta_durumu(p_anahtar uuid default null, p_hafta int default null)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -490,6 +497,11 @@ declare
   m public.maclar;
   h int;
   acik boolean := not exists(select 1 from public.maclar where asama <> 'hazirlik');
+  v_gorunurluk text := coalesce((select deger #>> '{}' from public.ayarlar where ad = 'oy_gorunurluk'), 'herkes');
+  v_gorenler jsonb := coalesce((select deger from public.ayarlar where ad = 'oy_gorenler'), '[]'::jsonb);
+  oy_gorebilir boolean := ben.id is not null and (
+    ben.yonetici or v_gorunurluk = 'herkes' or (v_gorunurluk = 'secili' and v_gorenler @> to_jsonb(ben.id))
+  );
 begin
   select * into m from public.maclar where hafta=coalesce(nullif(p_hafta,0),(select max(hafta) from public.maclar));
   if m.hafta is null then return jsonb_build_object('hata','Bu hafta bulunamadı.'); end if;
@@ -514,9 +526,12 @@ begin
     'gelenler',(select coalesce(jsonb_agg(oyuncu order by sira),'[]') from public.katilim where mac=m.tarih),
     'puanlarim',case when h=0 then (select coalesce(jsonb_object_agg(alan,puan),'{}') from public.puanlar where veren=ben.id)
       else (select coalesce(jsonb_object_agg(alan,puan),'{}') from public.hafta_puanlari where veren=ben.id and hafta=h) end,
-    'oylar',case when ben.id is null then '[]'::jsonb when h=0 then
+    'oylar',case when not oy_gorebilir then '[]'::jsonb when h=0 then
       (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'puan',puan) order by veren,alan),'[]') from public.puanlar)
       else (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'puan',puan) order by veren,alan),'[]') from public.hafta_puanlari where hafta=h) end,
+    'oy_gorebilir',oy_gorebilir,
+    'oy_gorunurluk',case when ben.yonetici then v_gorunurluk end,
+    'oy_gorenler',case when ben.yonetici then v_gorenler end,
     'ortalamalar',(select coalesce(jsonb_agg(to_jsonb(q) order by hafta,oyuncu),'[]') from public.lig_ortalamalari() q),
     'oduller',(select coalesce(jsonb_agg(jsonb_build_object('hafta',hafta,'tur',tur,'alan',alan,'oy',oy) order by hafta,tur,oy desc,alan),'[]')
       from (select hafta,tur,alan,count(*) oy from public.hafta_odulleri group by hafta,tur,alan) q),
@@ -802,18 +817,34 @@ begin
   return public.durum(p_anahtar);
 end $$;
 
+create or replace function public.oy_gorunurluk_kaydet(p_anahtar uuid,p_mod text,p_gorenler int[] default '{}')
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar);
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  if p_mod is null or p_mod not in ('herkes','yonetici','secili') then
+    return jsonb_build_object('hata','Geçersiz görünürlük ayarı.'); end if;
+  insert into public.ayarlar values('oy_gorunurluk', to_jsonb(p_mod))
+    on conflict(ad) do update set deger=excluded.deger;
+  insert into public.ayarlar values('oy_gorenler', coalesce(to_jsonb(p_gorenler), '[]'::jsonb))
+    on conflict(ad) do update set deger=excluded.deger;
+  return public.hafta_durumu(p_anahtar,null);
+end $$;
+
 revoke execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
   public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
   public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int),
   public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb),
   public.hafta_oy_sil(uuid,int,int,int),public.veritabani_sifirla(uuid,text,int),
-  public.hafta_tarih_kaydet(uuid,int,date),public.yonetici_kaydet(uuid,int,boolean) from public,anon,authenticated;
+  public.hafta_tarih_kaydet(uuid,int,date),public.yonetici_kaydet(uuid,int,boolean),
+  public.oy_gorunurluk_kaydet(uuid,text,int[]) from public,anon,authenticated;
 grant execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
   public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
   public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int),
   public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb),
   public.hafta_oy_sil(uuid,int,int,int),public.veritabani_sifirla(uuid,text,int),
-  public.hafta_tarih_kaydet(uuid,int,date),public.yonetici_kaydet(uuid,int,boolean) to anon;
+  public.hafta_tarih_kaydet(uuid,int,date),public.yonetici_kaydet(uuid,int,boolean),
+  public.oy_gorunurluk_kaydet(uuid,text,int[]) to anon;
 
 create or replace function public.hafta_kendi_katilim(p_anahtar uuid,p_hafta int,p_geliyor boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$

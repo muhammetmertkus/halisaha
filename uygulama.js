@@ -290,6 +290,7 @@ const oyFiltresi = { veren: '', alan: '' };
 function oyEkrani() {
   if (!ben()) return `<h2>Kim kime kaç puan verdi?</h2><p class="bos">Puan dökümünü görmek için giriş yap.</p>
     <button type="button" class="dugme ana genis" data-is="kimlik">Adını seç</button>`;
+  if (d.oy_gorebilir === false) return `<h2>Kim kime kaç puan verdi?</h2><p class="bos">Puan dökümünü görme yetkisi şu an kapalı. Yalnızca yönetici ve izin verilen oyuncular görebilir.</p>`;
   for (const k of Object.keys(oyFiltresi)) {
     if (oyFiltresi[k] && !oyuncu(Number(oyFiltresi[k]))) oyFiltresi[k] = '';
   }
@@ -338,8 +339,10 @@ function yonetimEkrani() {
     <section class="bolum"><h3>Puanlar ve veritabanı</h3>
       <div class="hafta-yonetim">
         <a class="dugme baglanti" href="#oylar">Verilen puanları gör / oy sil</a>
+        <button type="button" class="dugme" data-is="gorunurluk">Puan görünürlüğü</button>
         <button type="button" class="dugme" data-is="sifirla">Puanları / veritabanını sıfırla</button>
       </div>
+      <p class="soluk">Şu anki puan dökümü: ${d.oy_gorunurluk === 'yonetici' ? 'Yalnızca yöneticiler' : d.oy_gorunurluk === 'secili' ? `Yönetici + ${(d.oy_gorenler ?? []).length} seçili oyuncu` : 'Giriş yapan herkes'}</p>
     </section>`;
 }
 
@@ -539,6 +542,30 @@ function takimDuzenlePenceresi() {
   say();
 }
 
+function gorunurlukPenceresi() {
+  const mod = d.oy_gorunurluk ?? 'herkes';
+  const gorenler = new Set(d.oy_gorenler ?? []);
+  const secenek = (v, ad) => `<label><input type="radio" name="mod" value="${v}"${mod === v ? ' checked' : ''}><span>${ad}</span></label>`;
+  ac(`<h2>Puan dökümü görünürlüğü</h2>
+    <p class="soluk">Kim kime kaç puan verdi tablosunu kimler görebilsin?</p>
+    <div class="kadro-secimi">
+      ${secenek('herkes', 'Giriş yapan herkes')}
+      ${secenek('yonetici', 'Yalnızca yöneticiler')}
+      ${secenek('secili', 'Yönetici + seçili oyuncular')}
+    </div>
+    <fieldset id="gorenler-alani" ${mod === 'secili' ? '' : 'hidden'}><legend>Görebilecek oyuncular</legend>
+      <div class="kadro-secimi">${d.oyuncular.filter((o) => !o.yonetici).map((o) =>
+        `<label><input type="checkbox" name="goren" value="${o.id}"${gorenler.has(o.id) ? ' checked' : ''}><span>${esc(o.ad)}</span></label>`).join('')}</div></fieldset>
+    <div class="pencere-alt">${VAZGEC}<button class="dugme ana">Kaydet</button></div>`,
+  async (v) => {
+    await degistir('oy_gorunurluk_kaydet', { p_mod: v.get('mod'), p_gorenler: v.getAll('goren').map(Number) });
+    pencere.close();
+  });
+  pencere.firstChild.onchange = (e) => {
+    if (e.target.name === 'mod') $('#gorenler-alani').hidden = e.target.value !== 'secili';
+  };
+}
+
 function sifirlaPenceresi() {
   ac(`<h2>Puanları / veritabanını sıfırla</h2>
     <p class="soluk">Oyuncular ve PIN'leri korunur. Ne sıfırlansın?</p>
@@ -624,6 +651,7 @@ const ISLER = {
   asama: (e) => asamaPenceresi(e.dataset.deger),
   'hafta-ekle': yeniHaftaPenceresi,
   'oy-sil': (e) => degistir('hafta_oy_sil', { p_hafta: d.hafta, p_veren: Number(e.dataset.veren), p_alan: Number(e.dataset.alan) }),
+  gorunurluk: gorunurlukPenceresi,
   sifirla: sifirlaPenceresi,
   'geri-al': (e) => { const o=oyuncu(Number(e.dataset.kim)); return degistir('oyuncu_kaydet', {p_oyuncu:o.id,p_ad:o.ad,p_aktif:true}); },
   puan: (e) => {
