@@ -48,7 +48,9 @@ h2 { font: 700 1.625rem/1.1 var(--forma); }
 .ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1.25rem 0 1rem; }
 .ust h1 { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
 .surum { font: 400 0.875rem/1 'Sofia Sans', sans-serif; color: var(--soluk); }
-.admin-etiket { color: var(--yelek); font-weight: 700; text-transform: uppercase; text-decoration: none; }
+.admin-etiket { color: var(--yelek); font-weight: 700; text-transform: uppercase; }
+.ust-yonetim { min-height: 1.75rem; padding: 0.25rem 0.65rem; font-size: 0.875rem; text-decoration: none; display: inline-flex; align-items: center; }
+.ust-yonetim[hidden] { display: none; }
 .ust p { margin-top: 0.4rem; color: var(--soluk); line-height: 1.35; }
 #kimlik { flex: none; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uyari { margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 0.5rem; background: #5a2320; color: #ffe3dc; }

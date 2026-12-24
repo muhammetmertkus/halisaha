@@ -360,6 +360,7 @@ function ciz() {
   $('#kimlik').hidden = false;
   $('#kimlik').textContent = ben()?.ad ?? 'Adını seç';
   $('#rol-etiketi').hidden = !d.ben?.yonetici;
+  $('#ust-yonetim').hidden = !d.ben?.yonetici;
   $('#sekme-yonetim').hidden = !d.ben?.yonetici;
 
   // Yeniden çizimden sonra odak ve sahadaki oyuncuların eski yerleri korunur.
