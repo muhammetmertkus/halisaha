@@ -43,7 +43,7 @@ test('örnek mod gerçek yerel verilerden ayrıdır ve ayarlarda belirtilir', as
   t.after(() => s.kapat());
   assert.match(await (await fetch(`${s.adres}/ayar.js`)).text(), /ORNEK = true/);
   const d = await (await fetch(`${s.adres}/rest/v1/rpc/durum`, { method: 'POST', body: '{}' })).json();
-  assert.equal(d.oyuncular.length, 14);
+  assert.equal(d.oyuncular.length, 20);
   assert.ok(d.oyuncular.every((o) => o.ort > 0));
 });
 

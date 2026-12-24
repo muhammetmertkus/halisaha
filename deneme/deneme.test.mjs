@@ -30,16 +30,16 @@ test('maç tarihi: cumartesi 01.00 olunca sonraki haftaya geçer', async () => {
   assert.equal(await tarih('2026-12-28 00:30+03'), '2027-01-02');
 });
 
-test('ilk kadro 14 kişi ve kurulum ikinci kez çalışınca veri bozulmaz', async () => {
+test('geniş kadro 20 kişi, maç kadrosu 14 kişi ve kurulum ikinci kez çalışınca veri bozulmaz', async () => {
   const { db, cagir, sql } = await veritabaniAc();
   const { anahtar } = await cagir('giris', { p_oyuncu: 1, p_pin: '1111' });
   await cagir('puan_ver', { p_anahtar: anahtar, p_alan: 2, p_puan: 7 });
   await db.exec(sql);
   const d = await cagir('durum', { p_anahtar: anahtar });
-  assert.equal(d.oyuncular.length, 14);
+  assert.equal(d.oyuncular.length, 20);
   assert.equal(d.gelenler.length, 14);
-  assert.equal(d.oyuncular[13].ad, 'erdogan');
-  assert.deepEqual(d.oyuncular.map((o) => o.ad), ['mahir', 'cevahir', 'volkan', 'ali', 'ilker', 'mert', 'berat', 'gökhan', 'batuhan', 'berker', 'hasan', 'oğuz', 'ufuk', 'erdogan']);
+  assert.equal(d.oyuncular[13].ad, 'yuşa');
+  assert.deepEqual(d.oyuncular.map((o) => o.ad), ['mahir', 'cevahir', 'volkan', 'ali', 'ilker', 'mert', 'berat', 'gökhan', 'batuhan', 'berker', 'hasan', 'oğuz', 'ufuk', 'yuşa', 'erdoğan', 'ömer', 'sergen', 'erkan', 'cem', 'yasin']);
   assert.deepEqual(d.puanlarim, { 2: 7 });
 });
 
@@ -157,10 +157,10 @@ test('yetkiler: herkes yalnızca kendini, yönetici herkesi değiştirir', async
   d = await cagir('katil', { p_anahtar: y, p_oyuncu: 2, p_geliyor: true });
   assert.equal(d.gelenler.at(-1), 2);
   d = await cagir('oyuncu_kaydet', { p_anahtar: y, p_oyuncu: 14, p_ad: 'İlker K.', p_aktif: true });
-  assert.equal(d.oyuncular.at(-1).ad, 'İlker K.');
+  assert.equal(d.oyuncular.find((o) => o.id === 14).ad, 'İlker K.');
   assert.match((await cagir('oyuncu_kaydet', { p_anahtar: y, p_oyuncu: 14, p_ad: 'ilker', p_aktif: true })).hata, /zaten var/);
   d = await cagir('oyuncu_kaydet', { p_anahtar: y, p_oyuncu: 1, p_ad: 'mahir', p_aktif: false });
-  assert.equal(d.oyuncular.length, 13);
+  assert.equal(d.oyuncular.length, 19);
   assert.equal((await cagir('durum', { p_anahtar: uye })).ben, null);
   d = await cagir('oyuncu_kaydet', { p_anahtar: y, p_oyuncu: null, p_ad: 'mahir', p_aktif: true });
   assert.equal(d.oyuncular[0].ad, 'mahir');
@@ -269,7 +269,7 @@ test('dört mevki seçilebilir; eski ayrıntılı tercihler puan kaybı olmadan 
   assert.equal(d.oyuncular.find((o) => o.id === 1).mevki, 'KL');
 });
 
-test('puan dökümü giriş yapanlara gösterilir; değişen, silinen ve pasif oyuncu oyları güncellenir', async () => {
+test('puan dökümü giriş yapanlara gösterilir; oylar güncellenir, silinen oyuncunun geçmiş oyları korunur', async () => {
   const {db, cagir} = await veritabaniAc();
   const a = (await cagir('giris', {p_oyuncu: 1, p_pin: '1111'})).anahtar;
   const b = (await cagir('giris', {p_oyuncu: 2, p_pin: '1111'})).anahtar;
@@ -281,8 +281,8 @@ test('puan dökümü giriş yapanlara gösterilir; değişen, silinen ve pasif o
   assert.deepEqual(d.oylar, [{veren: 1, alan: 3, puan: 9}, {veren: 2, alan: 3, puan: 8}]);
   assert.deepEqual(d.puanlarim, {3: 9});
   await db.query('update public.oyuncular set aktif=false where id=2');
-  assert.deepEqual((await cagir('durum', {p_anahtar: a})).oylar, [{veren: 1, alan: 3, puan: 9}]);
+  assert.deepEqual((await cagir('durum', {p_anahtar: a})).oylar, [{veren: 1, alan: 3, puan: 9},{veren: 2, alan: 3, puan: 8}]);
   d = await cagir('puan_ver', {p_anahtar: a, p_alan: 3, p_puan: null});
-  assert.deepEqual(d.oylar, []);
+  assert.deepEqual(d.oylar, [{veren: 2, alan: 3, puan: 8}]);
   assert.ok(d.oyuncular.every((o) => !Object.hasOwn(o, 'pin')));
 });

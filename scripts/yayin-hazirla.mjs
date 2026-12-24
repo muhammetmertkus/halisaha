@@ -9,7 +9,7 @@ if (ORNEK || !ADRES || new URL(ADRES).protocol !== 'https:' || !ANAHTAR.startsWi
 
 const kok = fileURLToPath(new URL('..', import.meta.url));
 const hedef = join(kok, 'dist');
-const dosyalar = ['index.html', 'uygulama.js', 'takim.js', 'mevkiler.js', 'ayar.js', 'stil.css', 'simge.svg'];
+const dosyalar = ['index.html', 'uygulama.js', 'takim.js', 'lig.js', 'mevkiler.js', 'ayar.js', 'stil.css', 'simge.svg'];
 await rm(hedef, { recursive: true, force: true });
 await mkdir(join(hedef, 'yazitipi'), { recursive: true });
 for (const ad of dosyalar) await cp(join(kok, ad), join(hedef, ad));

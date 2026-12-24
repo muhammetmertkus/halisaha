@@ -168,3 +168,33 @@ dialog legend, dialog label.alan { display: block; padding: 0; margin-bottom: 0.
   .mac .bolum:first-child { margin-top: 0; }
   .puanlar { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
 }
+
+/* Haftalık maçlar ve geniş kadro */
+a { color: var(--kirec); }
+.baglanti { display: inline-flex; align-items: center; text-decoration: none; }
+.hafta-secimi { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .5rem .75rem; margin: .25rem 0 1.5rem; }
+.hafta-secimi label { font-weight: 700; }
+.hafta-secimi select { min-height: 2.75rem; }
+.asama { grid-column: 2; color: var(--soluk); font-size: .9375rem; }
+.hafta-yonetim { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
+.hafta-yonetim p { width: 100%; font-size: .9375rem; }
+.kadro-secimi { display: grid; gap: .25rem; }
+.kadro-secimi label { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .35rem .5rem; background: var(--gece); border-radius: .35rem; cursor: pointer; }
+.kadro-secimi input { width: 1.25rem; height: 1.25rem; accent-color: var(--yelek); }
+.kadro-secimi span { flex: 1; }
+.kadro-secimi small { color: var(--soluk); }
+.odul-kartlari { display: grid; gap: 1rem; }
+.odul-karti { padding: 1rem; background: var(--zemin); border: 1px solid var(--zemin-2); border-radius: .75rem; }
+.odul-karti h2 { font-size: 1.4rem; color: var(--soluk); }
+.odul-sonuc { font: 700 2rem/1.2 var(--forma); margin-top: .5rem; }
+.odul-karti label { display: block; margin-top: .75rem; margin-bottom: .25rem; }
+.odul-karti details { margin-top: .75rem; }
+.tablo-kaydir { overflow-x: auto; border: 1px solid var(--zemin-2); border-radius: .5rem; }
+.lig-tablosu { border-collapse: collapse; width: 100%; white-space: nowrap; font-size: .9375rem; }
+.lig-tablosu th, .lig-tablosu td { padding: .75rem; text-align: right; border-bottom: 1px solid var(--zemin-2); }
+.lig-tablosu thead th { color: var(--soluk); font-weight: 600; background: var(--zemin); }
+.lig-tablosu th:nth-child(2), .lig-tablosu tbody th { text-align: left; }
+.lig-tablosu tbody th { position: sticky; left: 0; background: var(--gece); z-index: 1; }
+.lig-tablosu strong { color: var(--yelek); font-size: 1.1rem; }
+@media (min-width: 40rem) { .odul-kartlari { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 25rem) { .sekmeler a { font-size: .9375rem; } }

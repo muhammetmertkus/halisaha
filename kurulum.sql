@@ -423,3 +423,277 @@ begin
     select public.mac_tarihi(now()), id from public.oyuncular order by id;
   end if;
 end $$;
+
+-- Haftalık lig: başlangıç puanları korunur, maçlar ayrı değerlendirilir. --------
+alter table public.oyuncular add column if not exists liste_sirasi int;
+update public.oyuncular set liste_sirasi = id where liste_sirasi is null;
+alter table public.oyuncular alter column liste_sirasi set default 100000;
+alter table public.oyuncular alter column liste_sirasi set not null;
+
+create table if not exists public.maclar (
+  hafta int primary key check (hafta > 0),
+  tarih date not null unique,
+  asama text not null default 'hazirlik' check (asama in ('hazirlik','puanlama','tamamlandi'))
+);
+create table if not exists public.hafta_puanlari (
+  hafta int not null references public.maclar,
+  veren int not null references public.oyuncular,
+  alan int not null references public.oyuncular,
+  puan smallint not null check (puan between 1 and 10),
+  primary key (hafta, veren, alan), check (veren <> alan)
+);
+create index if not exists hafta_puanlari_alan on public.hafta_puanlari (alan, hafta);
+create table if not exists public.hafta_odulleri (
+  hafta int not null references public.maclar,
+  veren int not null references public.oyuncular,
+  tur text not null check (tur in ('mvp','cirkef')),
+  alan int not null references public.oyuncular,
+  primary key (hafta, veren, tur), check (veren <> alan)
+);
+create index if not exists hafta_odulleri_alan on public.hafta_odulleri (alan, tur);
+alter table public.maclar enable row level security;
+alter table public.hafta_puanlari enable row level security;
+alter table public.hafta_odulleri enable row level security;
+revoke all on public.maclar, public.hafta_puanlari, public.hafta_odulleri from public, anon, authenticated;
+
+-- İlk geçişte mevcut kimlikleri ve puanları değiştirmeden geniş kadro kurulur.
+do $$
+declare isim text; n int := 0;
+begin
+  if not exists (select 1 from public.maclar) then
+    update public.oyuncular set ad = 'erdoğan' where ad = 'erdogan'
+      and not exists (select 1 from public.oyuncular where ad = 'erdoğan');
+    foreach isim in array array['mahir','cevahir','volkan','ali','ilker','mert','berat','gökhan','batuhan','berker','hasan','oğuz','ufuk','yuşa','erdoğan','ömer','sergen','erkan','cem','yasin'] loop
+      n := n + 1;
+      insert into public.oyuncular(ad,liste_sirasi) select isim,n
+        where not exists(select 1 from public.oyuncular where ad=isim);
+      update public.oyuncular set liste_sirasi=n where ad=isim;
+    end loop;
+    insert into public.maclar(hafta,tarih) values (1,public.mac_tarihi(now()));
+  end if;
+end $$;
+
+-- Her dönem bir kez ağırlık alır: başlangıç 8 + 1. hafta 7 => genel 7,5.
+create or replace function public.lig_ortalamalari()
+returns table(hafta int, oyuncu int, puan numeric, oy bigint)
+language sql stable set search_path = '' as $$
+  select 0, alan, round(avg(puan),2), count(*) from public.puanlar group by alan
+  union all
+  select p.hafta, p.alan, round(avg(p.puan),2), count(*) from public.hafta_puanlari p
+    join public.maclar m on m.hafta=p.hafta and m.asama in ('puanlama','tamamlandi')
+    group by p.hafta,p.alan
+$$;
+revoke execute on function public.lig_ortalamalari() from public,anon,authenticated;
+
+create or replace function public.hafta_durumu(p_anahtar uuid default null, p_hafta int default null)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  ben public.oyuncular := public.oturum_oyuncusu(p_anahtar);
+  m public.maclar;
+  h int;
+  acik boolean := not exists(select 1 from public.maclar where asama <> 'hazirlik');
+begin
+  select * into m from public.maclar where hafta=coalesce(nullif(p_hafta,0),(select max(hafta) from public.maclar));
+  if m.hafta is null then return jsonb_build_object('hata','Bu hafta bulunamadı.'); end if;
+  h := case when p_hafta=0 then 0 else m.hafta end;
+  return jsonb_build_object(
+    'hafta',h,'mac',m.tarih,'asama',case when h=0 then 'baslangic' else m.asama end,
+    'baslangic_acik',acik,
+    'mac_bitti',now() >= ((m.tarih::timestamp + interval '1 hour') at time zone 'Europe/Istanbul'),
+    'ben',case when ben.id is not null then jsonb_build_object('id',ben.id,'yonetici',ben.yonetici) end,
+    'haftalar',(select jsonb_agg(jsonb_build_object('hafta',hafta,'tarih',tarih,'asama',asama) order by hafta) from public.maclar),
+    'oyuncular',(
+      select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'ad',o.ad,'mevki',o.mevki,'yan',o.yan,
+        'aktif',o.aktif,'kayitli',o.pin is not null,'sira',o.liste_sirasi,
+        'oy',coalesce((select sum(q.oy) from public.lig_ortalamalari() q where q.oyuncu=o.id and (h=0 or q.hafta<h)),0),
+        'ort',(select round(avg(q.puan),2) from public.lig_ortalamalari() q where q.oyuncu=o.id and (h=0 or q.hafta<h)))
+        order by o.liste_sirasi,o.id),'[]') from public.oyuncular o where o.aktif),
+    'arsiv',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'ad',ad,'aktif',aktif,'mevki',mevki,'yan',yan) order by liste_sirasi,id),'[]') from public.oyuncular where not aktif),
+    'gelenler',(select coalesce(jsonb_agg(oyuncu order by sira),'[]') from public.katilim where mac=m.tarih),
+    'puanlarim',case when h=0 then (select coalesce(jsonb_object_agg(alan,puan),'{}') from public.puanlar where veren=ben.id)
+      else (select coalesce(jsonb_object_agg(alan,puan),'{}') from public.hafta_puanlari where veren=ben.id and hafta=h) end,
+    'oylar',case when ben.id is null then '[]'::jsonb when h=0 then
+      (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'puan',puan) order by veren,alan),'[]') from public.puanlar)
+      else (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'puan',puan) order by veren,alan),'[]') from public.hafta_puanlari where hafta=h) end,
+    'ortalamalar',(select coalesce(jsonb_agg(to_jsonb(q) order by hafta,oyuncu),'[]') from public.lig_ortalamalari() q),
+    'oduller',(select coalesce(jsonb_agg(jsonb_build_object('hafta',hafta,'tur',tur,'alan',alan,'oy',oy) order by hafta,tur,oy desc,alan),'[]')
+      from (select hafta,tur,alan,count(*) oy from public.hafta_odulleri group by hafta,tur,alan) q),
+    'secimlerim',(select coalesce(jsonb_object_agg(tur,alan),'{}') from public.hafta_odulleri where veren=ben.id and hafta=h)
+  );
+end $$;
+
+-- Eski istemciler başlangıç oylarını görür; yeni arayüz hafta_durumu kullanır.
+create or replace function public.durum(p_anahtar uuid default null)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select public.hafta_durumu(p_anahtar,0)
+$$;
+
+create or replace function public.hafta_puan_ver(p_anahtar uuid,p_hafta int,p_alan int,p_puan int)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); m public.maclar;
+begin
+  if ben.id is null then return jsonb_build_object('hata','Yeniden giriş yap.','giris',true); end if;
+  if p_alan=ben.id then return jsonb_build_object('hata','Kendine puan veremezsin.'); end if;
+  if p_hafta is null or p_hafta<0 then return jsonb_build_object('hata','Geçersiz hafta.'); end if;
+  if p_hafta=0 then
+    -- Aynı kilit, başlangıcın kapanması ile geç kalan oy arasındaki yarışı önler.
+    perform 1 from public.maclar order by hafta for update;
+    if exists(select 1 from public.maclar where asama<>'hazirlik') then
+      return jsonb_build_object('hata','Başlangıç puanlaması kapandı. Haftalık maçları değerlendir.'); end if;
+    if not exists(select 1 from public.oyuncular where id=p_alan and aktif) then
+      return jsonb_build_object('hata','Bu oyuncu listede yok.'); end if;
+  else
+    select * into m from public.maclar where hafta=p_hafta for update;
+    if m.asama is distinct from 'puanlama' then return jsonb_build_object('hata','Bu haftanın puanlaması açık değil.'); end if;
+    if not exists(select 1 from public.katilim where mac=m.tarih and oyuncu=ben.id) or
+       not exists(select 1 from public.katilim where mac=m.tarih and oyuncu=p_alan) then
+      return jsonb_build_object('hata','Yalnızca bu maçta oynayanlar birbirini değerlendirebilir.'); end if;
+  end if;
+  if p_puan is not null and p_puan not between 1 and 10 then return jsonb_build_object('hata','Puan 1 ile 10 arasında olmalı.'); end if;
+  if p_hafta=0 then
+    if p_puan is null then delete from public.puanlar where veren=ben.id and alan=p_alan;
+    else insert into public.puanlar values(ben.id,p_alan,p_puan) on conflict(veren,alan) do update set puan=excluded.puan; end if;
+  else
+    if p_puan is null then delete from public.hafta_puanlari where hafta=p_hafta and veren=ben.id and alan=p_alan;
+    else insert into public.hafta_puanlari values(p_hafta,ben.id,p_alan,p_puan) on conflict(hafta,veren,alan) do update set puan=excluded.puan; end if;
+  end if;
+  return public.hafta_durumu(p_anahtar,p_hafta);
+end $$;
+create or replace function public.puan_ver(p_anahtar uuid,p_alan int,p_puan int)
+returns jsonb language sql security definer set search_path = '' as $$
+  select public.hafta_puan_ver(p_anahtar,0,p_alan,p_puan)
+$$;
+
+create or replace function public.hafta_kadro_kaydet(p_anahtar uuid,p_hafta int,p_oyuncular int[])
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); m public.maclar;
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  select * into m from public.maclar where hafta=p_hafta for update;
+  if m.asama is distinct from 'hazirlik' then return jsonb_build_object('hata','Maç kadrosu yalnızca hazırlıkta değiştirilebilir.'); end if;
+  if p_oyuncular is null or cardinality(p_oyuncular)>14 or
+     cardinality(p_oyuncular)<>(select count(distinct x) from unnest(p_oyuncular) x) or
+     exists(select 1 from unnest(p_oyuncular) x where not exists(select 1 from public.oyuncular where id=x and aktif)) then
+    return jsonb_build_object('hata','En fazla 14 farklı aktif oyuncu seç.'); end if;
+  delete from public.katilim where mac=m.tarih;
+  insert into public.katilim(mac,oyuncu) select m.tarih,x from unnest(p_oyuncular) with ordinality as t(x,n) order by n;
+  return public.hafta_durumu(p_anahtar,p_hafta);
+end $$;
+
+create or replace function public.katil(p_anahtar uuid,p_oyuncu int,p_geliyor boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); m public.maclar;
+begin
+  if ben.id is null then return jsonb_build_object('hata','Yeniden giriş yap.','giris',true); end if;
+  if ben.id<>p_oyuncu and not ben.yonetici then return jsonb_build_object('hata','Yalnızca kendi durumunu değiştirebilirsin.'); end if;
+  select * into m from public.maclar order by hafta desc limit 1 for update;
+  if m.asama<>'hazirlik' then return jsonb_build_object('hata','Bu maçın kadrosu kapandı.'); end if;
+  if p_geliyor then
+    if not exists(select 1 from public.katilim where mac=m.tarih and oyuncu=p_oyuncu)
+       and (select count(*) from public.katilim where mac=m.tarih)>=14 then
+      return jsonb_build_object('hata','Kadro dolu. En fazla 14 oyuncu seçilebilir.'); end if;
+    insert into public.katilim(mac,oyuncu) select m.tarih,id from public.oyuncular where id=p_oyuncu and aktif on conflict do nothing;
+  else delete from public.katilim where mac=m.tarih and oyuncu=p_oyuncu; end if;
+  return public.durum(p_anahtar);
+end $$;
+
+create or replace function public.hafta_asama_kaydet(p_anahtar uuid,p_hafta int,p_asama text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); m public.maclar;
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  select * into m from public.maclar where hafta=p_hafta for update;
+  if m.asama='hazirlik' and p_asama='puanlama' then
+    if now() < ((m.tarih::timestamp + interval '1 hour') at time zone 'Europe/Istanbul') then
+      return jsonb_build_object('hata','Puanlama maç bittikten sonra, saat 01.00’de açılabilir.'); end if;
+    if (select count(*) from public.katilim where mac=m.tarih) not between 2 and 14 then
+      return jsonb_build_object('hata','Maça katılan 2–14 oyuncuyu seç.'); end if;
+  elsif not (m.asama='puanlama' and p_asama='tamamlandi') or p_asama is null or m.hafta is null then
+    return jsonb_build_object('hata','Bu aşama değişikliği yapılamaz.');
+  end if;
+  update public.maclar set asama=p_asama where hafta=p_hafta;
+  return public.hafta_durumu(p_anahtar,p_hafta);
+end $$;
+
+create or replace function public.hafta_ekle(p_anahtar uuid,p_tarih date)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); m public.maclar;
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  -- Tek seferde yalnızca bir yeni hafta açılabilir.
+  lock table public.maclar in share row exclusive mode;
+  select * into m from public.maclar order by hafta desc limit 1;
+  if m.asama<>'tamamlandi' then return jsonb_build_object('hata','Önce mevcut haftanın puanlamasını tamamla.'); end if;
+  if p_tarih is null or p_tarih<=m.tarih then return jsonb_build_object('hata','Yeni maç tarihi önceki maçtan sonra olmalı.'); end if;
+  insert into public.maclar(hafta,tarih) values(m.hafta+1,p_tarih);
+  return public.hafta_durumu(p_anahtar,m.hafta+1);
+end $$;
+
+create or replace function public.hafta_odul_ver(p_anahtar uuid,p_hafta int,p_tur text,p_alan int)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); m public.maclar;
+begin
+  if ben.id is null then return jsonb_build_object('hata','Yeniden giriş yap.','giris',true); end if;
+  select * into m from public.maclar where hafta=p_hafta for update;
+  if m.asama is distinct from 'puanlama' then return jsonb_build_object('hata','Bu haftanın puanlaması açık değil.'); end if;
+  if p_tur is null or p_tur not in ('mvp','cirkef') then return jsonb_build_object('hata','Geçersiz oylama.'); end if;
+  if not exists(select 1 from public.katilim where mac=m.tarih and oyuncu=ben.id) or
+     (p_alan is not null and not exists(select 1 from public.katilim where mac=m.tarih and oyuncu=p_alan)) then
+    return jsonb_build_object('hata','Yalnızca bu maçta oynayanlar seçilebilir.'); end if;
+  if p_alan=ben.id then return jsonb_build_object('hata','Kendini seçemezsin.'); end if;
+  if p_alan is null then delete from public.hafta_odulleri where hafta=p_hafta and veren=ben.id and tur=p_tur;
+  else insert into public.hafta_odulleri values(p_hafta,ben.id,p_tur,p_alan)
+    on conflict(hafta,veren,tur) do update set alan=excluded.alan; end if;
+  return public.hafta_durumu(p_anahtar,p_hafta);
+end $$;
+
+-- Silme = geniş kadrodan çıkarma. Eski maçlar, isim bağı ve puanlar korunur.
+create or replace function public.oyuncu_kaydet(p_anahtar uuid,p_oyuncu int,p_ad text,p_aktif boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); y text := btrim(coalesce(p_ad,''));
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  if length(y) not between 2 and 24 or p_aktif is null then return jsonb_build_object('hata','Ad 2 ile 24 harf arasında olmalı.'); end if;
+  if exists(select 1 from public.oyuncular where lower(ad)=lower(y) and id is distinct from p_oyuncu and (aktif or p_oyuncu is not null)) then
+    return jsonb_build_object('hata','Bu adda bir oyuncu zaten var.'); end if;
+  if p_oyuncu=ben.id and not p_aktif then return jsonb_build_object('hata','Kendini listeden çıkaramazsın.'); end if;
+  if p_oyuncu is null then
+    insert into public.oyuncular(ad,liste_sirasi) values(y,(select coalesce(max(liste_sirasi),0)+1 from public.oyuncular))
+      on conflict(ad) do update set aktif=true;
+  else
+    -- Hazırlıktaki maç satırlarını da aynı sırayla kilitle.
+    perform 1 from public.maclar where asama='hazirlik' order by hafta for update;
+    update public.oyuncular set ad=y,aktif=p_aktif where id=p_oyuncu;
+    if not found then return jsonb_build_object('hata','Bu oyuncu listede yok.'); end if;
+    if not p_aktif then
+      delete from public.oturumlar where oyuncu=p_oyuncu;
+      delete from public.katilim k using public.maclar m where k.mac=m.tarih and m.asama='hazirlik' and k.oyuncu=p_oyuncu;
+    end if;
+  end if;
+  return public.durum(p_anahtar);
+end $$;
+
+revoke execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
+  public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
+  public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int) from public,anon,authenticated;
+grant execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
+  public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
+  public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int) to anon;
+
+create or replace function public.hafta_kendi_katilim(p_anahtar uuid,p_hafta int,p_geliyor boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); m public.maclar;
+begin
+  if ben.id is null then return jsonb_build_object('hata','Yeniden giriş yap.','giris',true); end if;
+  select * into m from public.maclar where hafta=p_hafta for update;
+  if m.asama is distinct from 'hazirlik' then return jsonb_build_object('hata','Bu maçın kadrosu kapandı.'); end if;
+  if p_geliyor then
+    if not exists(select 1 from public.katilim where mac=m.tarih and oyuncu=ben.id) and
+      (select count(*) from public.katilim where mac=m.tarih)>=14 then
+      return jsonb_build_object('hata','Kadro dolu. En fazla 14 oyuncu seçilebilir.'); end if;
+    insert into public.katilim(mac,oyuncu) values(m.tarih,ben.id) on conflict do nothing;
+  else delete from public.katilim where mac=m.tarih and oyuncu=ben.id; end if;
+  return public.hafta_durumu(p_anahtar,p_hafta);
+end $$;
+revoke execute on function public.hafta_kendi_katilim(uuid,int,boolean) from public,anon,authenticated;
+grant execute on function public.hafta_kendi_katilim(uuid,int,boolean) to anon;

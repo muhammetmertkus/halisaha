@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { veritabaniAc } from './sahte-supabase.mjs';
+import { ligTablosu } from '../lig.js';
+
+async function hazirla(t) {
+  const v = await veritabaniAc();
+  t.after(() => v.db.close());
+  await v.db.exec("update public.oyuncular set pin=extensions.crypt('1234',extensions.gen_salt('bf')); select public.yonetici_yap('mert','1234');");
+  const anahtarlar = {};
+  for (const id of [1,2,3,6,20]) anahtarlar[id]=(await v.cagir('giris',{p_oyuncu:id,p_pin:'1234'})).anahtar;
+  const c = (ad,p={},id=6) => v.cagir(ad,{p_anahtar:anahtarlar[id],...p});
+  const durum = (hafta=1) => c('hafta_durumu',{p_hafta:hafta});
+  const kadro = (ids,hafta=1) => c('hafta_kadro_kaydet',{p_hafta:hafta,p_oyuncular:ids});
+  const asama = (p_asama,hafta=1) => c('hafta_asama_kaydet',{p_hafta:hafta,p_asama});
+  const puan = (hafta,alan,puan,id=1) => c('hafta_puan_ver',{p_hafta:hafta,p_alan:alan,p_puan:puan},id);
+  return {...v,c,durum,kadro,asama,puan,anahtarlar};
+}
+
+test('ilk hafta hazırlanır; gelecek maç puanlanamaz, kadro ve hafta yönetimi yetkilidir',async(t) => {
+  const {db,c,durum,kadro,asama,puan}=await hazirla(t);
+  let d=await durum();
+  assert.equal(d.hafta,1); assert.equal(d.asama,'hazirlik'); assert.equal(d.baslangic_acik,true);
+  assert.equal(d.oyuncular.length,20);
+  assert.match((await asama('puanlama')).hata,/maç bittikten/);
+  assert.match((await puan(1,2,8)).hata,/açık değil/);
+  assert.match((await c('hafta_kadro_kaydet',{p_hafta:1,p_oyuncular:[1,2]},1)).hata,/yönetici/);
+  assert.match((await c('hafta_asama_kaydet',{p_hafta:1,p_asama:'puanlama'},1)).hata,/yönetici/);
+  assert.match((await c('hafta_ekle',{p_tarih:'2030-01-01'},1)).hata,/yönetici/);
+  for(const ids of [null,[1,1],[1,999],Array.from({length:15},(_,i)=>i+1)]) assert.match((await kadro(ids)).hata,/14 farklı/);
+  await kadro([6,1,2,3]);
+  assert.deepEqual((await durum()).gelenler,[6,1,2,3]);
+  assert.match((await c('hafta_ekle',{p_tarih:'2030-01-01'})).hata,/tamamla/);
+  await db.exec("update public.maclar set tarih=current_date-1 where hafta=1;");
+  // Tarih değişimi testte yapılır; katılım da aynı maç tarihine taşınır.
+  await kadro([6,1,2,3]);
+  d=await asama('puanlama'); assert.equal(d.asama,'puanlama');
+  assert.match((await kadro([1,2])).hata,/hazırlıkta/);
+  assert.match((await c('hafta_kendi_katilim',{p_hafta:1,p_geliyor:false},1)).hata,/kapandı/);
+  assert.match((await puan(0,2,7)).hata,/Başlangıç puanlaması kapandı/);
+  assert.match((await c('puan_ver',{p_alan:2,p_puan:7},1)).hata,/Başlangıç puanlaması kapandı/);
+  assert.match((await puan(1,2,7,20)).hata,/oynayanlar/);
+  assert.match((await puan(1,20,7)).hata,/oynayanlar/);
+  assert.match((await puan(1,1,7)).hata,/Kendine/);
+  assert.match((await puan(1,2,11)).hata,/1 ile 10/);
+  await db.exec('set role anon');
+  for (const table of ['maclar','hafta_puanlari','hafta_odulleri']) await assert.rejects(db.query(`select * from public.${table}`),/permission denied/);
+  await assert.rejects(db.query('select * from public.lig_ortalamalari()'),/permission denied/);
+  await db.exec('reset role');
+});
+
+test('başlangıç 8 ve haftalık 7 => 7,5; her dönem eşit ağırlıklı, oy değişikliği çift yazılmaz',async(t) => {
+  const {db,c,durum,kadro,asama,puan,sql}=await hazirla(t);
+  await puan(0,3,8);
+  await db.exec("update public.maclar set tarih=current_date-14 where hafta=1;");
+  await kadro([1,2,3,6]); await asama('puanlama');
+  await puan(1,3,6); let d=await puan(1,3,7,2);
+  const bul=() => ligTablosu(d).find(o=>o.id===3);
+  assert.equal(bul().genel,7.25); // (8 + (6+7)/2)/2
+  d=await puan(1,3,7); assert.equal(bul().genel,7.5);
+  d=await puan(1,3,7); assert.equal(bul().genel,7.5);
+  assert.equal(d.oylar.length,2);
+  assert.deepEqual(d.ortalamalar.filter(p=>p.oyuncu===3).map(p=>[p.hafta,Number(p.puan)]),[[0,8],[1,7]]);
+  d=await puan(1,3,null,2); assert.equal(bul().genel,7.5);
+  assert.deepEqual((await durum(0)).puanlarim,{}); // Yönetici nitelikli puan vermedi.
+  d=await asama('tamamlandi');
+  assert.match((await puan(1,3,10)).hata,/açık değil/);
+  assert.match((await asama('hazirlik')).hata,/yapılamaz/);
+  const tarih=(await db.query("select (tarih+7)::text t from public.maclar where hafta=1")).rows[0].t;
+  d=await c('hafta_ekle',{p_tarih:tarih});
+  assert.equal(d.hafta,2); assert.deepEqual(d.gelenler,[]); assert.deepEqual(d.puanlarim,{});
+  await kadro([1,3,6],2); await asama('puanlama',2);
+  d=await puan(2,3,9);
+  assert.equal(bul().genel,8); // (8+7+9)/3
+  assert.equal(d.oyuncular.find(o=>o.id===3).ort,7.5); // Takım dengesi yalnızca önceki dönemler.
+  const h1=await durum(1); assert.equal(Number(h1.ortalamalar.find(p=>p.hafta===1&&p.oyuncu===3).puan),7);
+  await db.exec(sql);
+  d=await durum(2); assert.equal(bul().genel,8); assert.equal(d.haftalar.length,2);
+  assert.equal(ligTablosu(d).find(o=>o.id===20).genel,null);
+});
+
+test('maçın oyuncusu ve çirkefi: tek oy, değişiklik, eşitlik, haftalık ayrım ve kapanış',async(t) => {
+  const {db,c,kadro,asama,durum}=await hazirla(t);
+  await db.exec("update public.maclar set tarih=current_date-14 where hafta=1;");
+  await kadro([1,2,3,6]); await asama('puanlama');
+  const oy=(tur,alan,id=1,hafta=1)=>c('hafta_odul_ver',{p_hafta:hafta,p_tur:tur,p_alan:alan},id);
+  assert.match((await oy('mvp',1)).hata,/Kendini/);
+  assert.match((await oy('mvp',20)).hata,/oynayanlar/);
+  assert.match((await oy('mvp',2,20)).hata,/oynayanlar/);
+  assert.match((await oy('baska',2)).hata,/Geçersiz/);
+  await oy('mvp',3); await oy('mvp',3); await oy('cirkef',2);
+  let d=await oy('cirkef',3,2);
+  assert.deepEqual(d.oduller.filter(v=>v.tur==='cirkef').map(v=>v.oy),[1,1]);
+  d=await oy('cirkef',3); assert.equal(d.oduller.find(v=>v.tur==='cirkef').oy,2);
+  d=await oy('cirkef',null,2); assert.equal(d.oduller.find(v=>v.tur==='cirkef').oy,1);
+  await asama('tamamlandi'); assert.match((await oy('mvp',2)).hata,/açık değil/);
+  const tarih=(await db.query("select (tarih+7)::text t from public.maclar where hafta=1")).rows[0].t;
+  await c('hafta_ekle',{p_tarih:tarih}); await kadro([1,2,3],2); await asama('puanlama',2);
+  d=await oy('cirkef',3,1,2);
+  assert.equal(ligTablosu(d).find(o=>o.id===3).cirkef,2);
+  assert.deepEqual((await durum(1)).secimlerim,{}); // Yönetici oy kullanmadı.
+});
+
+test('oyuncu adı, silme ve geri ekleme: geçmiş kadro, puan ve seçim kaybolmaz',async(t)=>{
+  const {db,c,kadro,asama,puan,anahtarlar}=await hazirla(t);
+  await puan(0,3,8);
+  await db.exec("update public.maclar set tarih=current_date-14 where hafta=1;");
+  await kadro([1,2,3,6]); await asama('puanlama'); await puan(1,3,7);
+  await c('hafta_odul_ver',{p_hafta:1,p_tur:'cirkef',p_alan:3},1);
+  await asama('tamamlandi');
+  await c('oyuncu_kaydet',{p_oyuncu:3,p_ad:'Volkan K.',p_aktif:true});
+  let d=await c('oyuncu_kaydet',{p_oyuncu:3,p_ad:'Volkan K.',p_aktif:false});
+  assert.ok(!d.oyuncular.some(o=>o.id===3)); assert.equal(d.arsiv.find(o=>o.id===3).ad,'Volkan K.');
+  assert.ok(d.gelenler.includes(3));
+  assert.equal(ligTablosu(d).find(o=>o.id===3).genel,7.5);
+  assert.equal(ligTablosu(d).find(o=>o.id===3).cirkef,1);
+  assert.equal((await c('hafta_durumu',{p_hafta:1},3)).ben,null);
+  d=await c('oyuncu_kaydet',{p_oyuncu:3,p_ad:'Volkan K.',p_aktif:true});
+  assert.ok(d.oyuncular.some(o=>o.id===3));
+  const tarih=(await db.query("select (tarih+7)::text t from public.maclar where hafta=1")).rows[0].t;
+  await c('hafta_ekle',{p_tarih:tarih}); await kadro([1,2,3,6],2);
+  d=await c('oyuncu_kaydet',{p_oyuncu:3,p_ad:'Volkan K.',p_aktif:false});
+  assert.equal((await c('hafta_durumu',{p_hafta:2})).gelenler.includes(3),false);
+  assert.equal((await c('hafta_durumu',{p_hafta:1})).gelenler.includes(3),true);
+  assert.ok(!JSON.stringify(d).includes(anahtarlar[3]));
+});

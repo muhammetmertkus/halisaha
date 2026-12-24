@@ -8,10 +8,10 @@ import { ADRES, ANAHTAR } from '../ayar.js';
 
 const KOK = fileURLToPath(new URL('..', import.meta.url));
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const DOSYALAR = new Set(['index.html', 'uygulama.js', 'takim.js', 'mevkiler.js', 'ayar.js', 'stil.css', 'simge.svg',
+const DOSYALAR = new Set(['index.html', 'uygulama.js', 'takim.js', 'lig.js', 'mevkiler.js', 'ayar.js', 'stil.css', 'simge.svg',
   'yazitipi/sofia-sans-latin-wght-normal.woff2', 'yazitipi/sofia-sans-latin-ext-wght-normal.woff2',
   'yazitipi/sofia-sans-extra-condensed-latin-wght-normal.woff2', 'yazitipi/sofia-sans-extra-condensed-latin-ext-wght-normal.woff2']);
-const ISLER = new Set(['durum', 'giris', 'cikis', 'puan_ver', 'mevki_kaydet', 'katil', 'oyuncu_kaydet', 'pin_sifirla', 'pin_kaydet']);
+const ISLER = new Set(['durum', 'giris', 'cikis', 'puan_ver', 'mevki_kaydet', 'katil', 'oyuncu_kaydet', 'pin_sifirla', 'pin_kaydet', 'hafta_durumu', 'hafta_puan_ver', 'hafta_kadro_kaydet', 'hafta_asama_kaydet', 'hafta_ekle', 'hafta_odul_ver', 'hafta_kendi_katilim']);
 
 export async function sunucuAc({ port = 4173, ornek = false, canli = false, dataDir = join(KOK, '.veri') } = {}) {
   if (canli && ornek) throw new Error('Canlı ve örnek mod birlikte açılamaz.');
@@ -31,7 +31,7 @@ export async function sunucuAc({ port = 4173, ornek = false, canli = false, data
     insert into puanlar select v.id, a.id, least(10, greatest(1, 4 + (a.id * 7) % 5 + floor(random() * 3)::int))
       from oyuncular v, oyuncular a where v.id <> a.id and v.id <= 10 and v.id <> 6;
     update oyuncular set mevki = (array['KL','DF','OS','FV','DF','OS','OS','DF','FV','OS','DF','OS','KL','DF'])[id],
-      yan = case when id % 3 = 0 then array['FV'] else '{}' end where id <> 6;
+      yan = case when id % 3 = 0 then array['FV'] else '{}' end where id <> 6 and id <= 14;
     update oyuncular set yan = array_remove(yan, mevki);`);
   }
 
