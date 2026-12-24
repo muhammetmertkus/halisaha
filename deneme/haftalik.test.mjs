@@ -33,8 +33,8 @@ test('ilk hafta hazırlanır; yönetici puanlamayı istediği zaman açar, kadro
   d=await asama('puanlama'); assert.equal(d.asama,'puanlama');
   assert.match((await kadro([1,2])).hata,/hazırlıkta/);
   assert.match((await c('hafta_kendi_katilim',{p_hafta:1,p_geliyor:false},1)).hata,/kapandı/);
-  assert.match((await puan(0,2,7)).hata,/Başlangıç puanlaması kapandı/);
   assert.match((await c('puan_ver',{p_alan:2,p_puan:7},1)).hata,/Başlangıç puanlaması kapandı/);
+  await puan(0,2,7); // Yönetici başlangıç puanını düzenleyebilir.
   assert.match((await puan(1,2,7,20)).hata,/oynayanlar/);
   assert.match((await puan(1,20,7)).hata,/oynayanlar/);
   assert.match((await puan(1,1,7)).hata,/Kendine/);
@@ -61,7 +61,9 @@ test('başlangıç 8 ve haftalık 7 => 7,5; her dönem eşit ağırlıklı, oy d
   assert.deepEqual((await durum(0)).puanlarim,{}); // Yönetici nitelikli puan vermedi.
   d=await asama('tamamlandi');
   assert.match((await puan(1,3,10)).hata,/açık değil/);
-  assert.match((await asama('hazirlik')).hata,/yapılamaz/);
+  d=await asama('hazirlik'); assert.equal(d.asama,'hazirlik');
+  d=await asama('puanlama'); assert.equal(d.asama,'puanlama');
+  d=await asama('tamamlandi');
   const tarih=(await db.query("select (tarih+7)::text t from public.maclar where hafta=1")).rows[0].t;
   d=await c('hafta_ekle',{p_tarih:tarih});
   assert.equal(d.hafta,2); assert.deepEqual(d.gelenler,[]); assert.deepEqual(d.puanlarim,{});
@@ -155,4 +157,17 @@ test('yönetici tekil oy silebilir, dönem veya tüm veritabanını sıfırlayab
   d=await c('veritabani_sifirla',{p_kapsam:'tumu'});
   assert.equal(d.hafta,1); assert.equal(d.haftalar.length,1); assert.equal(d.gelenler.length,0);
   assert.equal(d.oyuncular.length,20);
+});
+
+test('yönetici tarih değiştirebilir, kendi PINini ve başkasına yönetici yetkisini verebilir',async(t)=>{
+  const {c}=await hazirla(t);
+  let d=await c('hafta_tarih_kaydet',{p_hafta:1,p_tarih:'2030-02-01'});
+  assert.equal(d.mac,'2030-02-01');
+  d=await c('yonetici_kaydet',{p_oyuncu:1,p_yonetici:true});
+  assert.equal(d.oyuncular.find(o=>o.id===1).yonetici,true);
+  d=await c('yonetici_kaydet',{p_oyuncu:1,p_yonetici:false});
+  assert.equal(d.oyuncular.find(o=>o.id===1).yonetici,false);
+  assert.match((await c('yonetici_kaydet',{p_oyuncu:6,p_yonetici:false})).hata,/En az bir/);
+  d=await c('pin_kaydet',{p_oyuncu:6,p_pin:'2137'});
+  assert.equal(d.hata,undefined);
 });

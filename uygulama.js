@@ -92,7 +92,7 @@ const asil = () => d.gelenler.slice(0, KADRO).map(oyuncu).filter(Boolean);
 const yedek = () => d.gelenler.slice(KADRO).map(oyuncu);
 const puanlanacaklar = () => (d.hafta === 0 ? d.oyuncular : asil()).filter((o) => o.id !== d.ben?.id);
 const puansizlar = () => puanlanacaklar().filter((o) => !(o.id in d.puanlarim));
-const puanAcik = () => d.hafta === 0 ? d.baslangic_acik : d.asama === 'puanlama' && d.gelenler.includes(d.ben?.id);
+const puanAcik = () => d.hafta === 0 ? (d.baslangic_acik || !!d.ben?.yonetici) : d.asama === 'puanlama' && d.gelenler.includes(d.ben?.id);
 const ASAMALAR = { hazirlik: 'Kadro hazırlanıyor', puanlama: 'Maç sonrası puanlama açık', tamamlandi: 'Hafta tamamlandı', baslangic: 'Başlangıç puanları' };
 const donemAdi = () => d.hafta === 0 ? 'Başlangıç' : `${d.hafta}. hafta`;
 async function haftayaGec(hafta) {
@@ -202,9 +202,12 @@ function macEkrani() {
   const yonetim = !d.ben?.yonetici ? '' : `<div class="hafta-yonetim">
     ${d.asama === 'hazirlik' ? `<button class="dugme ana" data-is="kadro">Bu haftanın kadrosunu seç</button>
       <button class="dugme" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>` : ''}
-    ${d.asama === 'puanlama' ? '<button class="dugme ana" data-is="asama" data-deger="tamamlandi">Puanlamayı tamamla</button>' : ''}
-    ${d.asama === 'tamamlandi' && d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme ana" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}
+    ${d.asama === 'puanlama' ? `<button class="dugme ana" data-is="asama" data-deger="tamamlandi">Puanlamayı tamamla</button>
+      <button class="dugme" data-is="asama" data-deger="hazirlik">Hazırlığa dön</button>` : ''}
+    ${d.asama === 'tamamlandi' ? `<button class="dugme" data-is="asama" data-deger="puanlama">Puanlamayı yeniden aç</button>
+      ${d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme ana" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}` : ''}
     ${kadro.length >= 2 ? '<button class="dugme" data-is="takim-duzenle">Takımları düzenle</button>' : ''}
+    <button class="dugme" data-is="tarih-duzenle">Tarihi değiştir</button>
     <select class="yazi" id="denge-modu" aria-label="Takım puan hesabı" ${bekleyen ? 'disabled' : ''}>
       <option value="genel"${d.denge_modu !== 'onceki' ? ' selected' : ''}>Takım hesabı: Genel ortalama</option>
       <option value="onceki"${d.denge_modu === 'onceki' ? ' selected' : ''}>Takım hesabı: Önceki hafta puanı</option>
@@ -394,13 +397,16 @@ function duzenlePenceresi(o) {
     <fieldset><legend>Gerekirse oynayabileceği</legend>
       <div class="secenekler mevki-secimi">${secenek('checkbox', 'yan', (m) => o.yan.includes(m))}</div></fieldset>
     <div class="pencere-alt">${VAZGEC}<button class="dugme ana" value="kaydet">Kaydet</button></div>
-    ${y && !kendim ? `<div class="yonetim">
+    ${y ? `<div class="yonetim">
       <button class="dugme" value="pin" formnovalidate>PIN belirle</button>
-      <button class="dugme" value="sil" formnovalidate>Oyuncuyu sil</button></div>` : ''}`,
+      ${!kendim ? `<button class="dugme" value="yonetici" formnovalidate>${o.yonetici ? 'Yöneticiliği al' : 'Yönetici yap'}</button>
+      <button class="dugme" value="sil" formnovalidate>Oyuncuyu sil</button>` : ''}</div>` : ''}`,
   async (v, is) => {
     if (is === 'pin') {
       pinPenceresi(o);
       return;
+    } else if (is === 'yonetici') {
+      await degistir('yonetici_kaydet', { p_oyuncu: o.id, p_yonetici: !o.yonetici });
     } else if (is === 'sil') {
       if (!confirm(`${o.ad} geniş kadrodan silinsin mi? Geçmiş maçları ve puanları korunur. Silinen oyunculardan geri ekleyebilirsin.`)) return;
       await degistir('oyuncu_kaydet', { p_oyuncu: o.id, p_ad: o.ad, p_aktif: false });
@@ -518,11 +524,27 @@ function sifirlaPenceresi() {
   });
 }
 
+function tarihDuzenlePenceresi() {
+  ac(`<h2>${donemAdi()} · Maç tarihini değiştir</h2>
+    <label class="alan" for="mac-tarih">Yeni maç tarihi</label>
+    <input class="yazi" id="mac-tarih" name="tarih" type="date" value="${d.mac}" required>
+    <div class="pencere-alt">${VAZGEC}<button class="dugme ana">Tarihi kaydet</button></div>`,
+  async (v) => {
+    await degistir('hafta_tarih_kaydet', { p_hafta: d.hafta, p_tarih: v.get('tarih') });
+    pencere.close();
+  });
+}
+
 function asamaPenceresi(asama) {
-  const kapat=asama==='tamamlandi';
-  ac(`<h2>${kapat ? 'Puanlama tamamlansın mı?' : 'Maç sonrası puanlamayı aç'}</h2>
-    <p>${kapat ? 'Bu haftanın puanları ve seçimleri korunacak; artık oy değiştirilemeyecek. Sonra yeni haftayı oluşturabilirsin.' : 'Seçili kadro bu maçın oyuncuları olarak kaydedilecek. Bundan sonra kadro değişmez; maça gelenler puan ve maçın oyuncusu / çirkefi oyu verebilir.'}</p>
-    <div class="pencere-alt">${VAZGEC}<button class="dugme ana">${kapat ? 'Haftayı tamamla' : 'Puanlamayı aç'}</button></div>`,async () => {
+  const baslik = asama === 'tamamlandi' ? 'Puanlama tamamlansın mı?' : asama === 'hazirlik' ? 'Hazırlığa dönülsün mü?' : 'Puanlamayı aç';
+  const aciklama = asama === 'tamamlandi'
+    ? 'Bu haftanın puanları ve seçimleri korunacak; artık oy değiştirilemeyecek. Sonra yeni haftayı oluşturabilirsin.'
+    : asama === 'hazirlik'
+      ? 'Kadro tekrar düzenlenebilir hale gelecek; mevcut puanlar silinmez.'
+      : 'Seçili kadro bu maçın oyuncuları olarak kaydedilecek; maça gelenler puan ve ödül oyu verebilir.';
+  const dugme = asama === 'tamamlandi' ? 'Haftayı tamamla' : asama === 'hazirlik' ? 'Hazırlığa dön' : 'Puanlamayı aç';
+  ac(`<h2>${baslik}</h2><p>${aciklama}</p>
+    <div class="pencere-alt">${VAZGEC}<button class="dugme ana">${dugme}</button></div>`,async () => {
       await degistir('hafta_asama_kaydet',{p_hafta:d.hafta,p_asama:asama}); pencere.close();
     });
 }
@@ -563,6 +585,7 @@ const ISLER = {
   baslangic: () => haftayaGec(0),
   kadro: kadroPenceresi,
   'takim-duzenle': takimDuzenlePenceresi,
+  'tarih-duzenle': tarihDuzenlePenceresi,
   asama: (e) => asamaPenceresi(e.dataset.deger),
   'hafta-ekle': yeniHaftaPenceresi,
   'oy-sil': (e) => degistir('hafta_oy_sil', { p_hafta: d.hafta, p_veren: Number(e.dataset.veren), p_alan: Number(e.dataset.alan) }),

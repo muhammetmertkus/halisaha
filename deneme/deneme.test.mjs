@@ -96,7 +96,8 @@ test('yönetici PIN belirler, önceki oturum kapanır; üye başkasının PIN’
   const kaydet = (anahtar, kim, pin) => cagir('pin_kaydet', { p_anahtar: anahtar, p_oyuncu: kim, p_pin: pin });
   assert.match((await kaydet(uye, 2, '9191')).hata, /yönetici/);
   assert.match((await kaydet(y, 1, null)).hata, /4 rakam/);
-  assert.match((await kaydet(y, 6, '9191')).hata, /siteden/);
+  assert.equal((await kaydet(y, 6, '9191')).ben.id, 6);
+  assert.ok((await cagir('giris', { p_oyuncu: 6, p_pin: '9191' })).anahtar);
   assert.match((await kaydet(y, 999, '9191')).hata, /listede yok/);
   await kaydet(y, 1, '9191');
   assert.equal((await cagir('durum', { p_anahtar: uye })).ben, null);
