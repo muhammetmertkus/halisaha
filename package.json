@@ -1,0 +1,16 @@
+{
+  "name": "halisaha",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/yayin-hazirla.mjs",
+    "test": "node --test deneme/",
+    "start": "node deneme/sunucu.mjs",
+    "local": "node deneme/sunucu.mjs --yerel",
+    "demo": "node deneme/sunucu.mjs --ornek"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  }
+}

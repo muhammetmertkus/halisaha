@@ -1,0 +1,66 @@
+# Ekspres Halısaha
+
+Cuma gecesi 00.00–01.00 maçının kadrosunu toplar ve oyuncu puanları ile mevkileri kullanarak denk iki takım kurar. İlk 14 kişi asıl, sonrakiler geliş sırasına göre yedektir. Kadrodan biri çıkınca sıradaki yedek girer.
+
+Oyuncular adını seçip yöneticinin belirlediği dört rakamlı PIN ile girer. PIN'i belirlenmemiş hesaplara giriş yapılamaz; ilk girişte hesap sahiplenme kapalıdır. Oyuncu kendi katılımını ve mevkisini değiştirebilir, diğer oyunculara 1–10 arasında puan verebilir. Oturumlar yedi gün geçerlidir. PIN değişince oyuncunun eski oturumları kapanır. Puanlar ekranında giriş yapan oyuncular kimin kime kaç puan verdiğini görebilir; ortalamalar ilk oydan itibaren görünür ve takım dengesinde kullanılır. Tek oy varsa ortalama verilen puanın kendisidir. Yönetici oyuncuları ve PIN'lerini yönetir. Takımlar puan, katılım ve mevki değiştikçe otomatik hesaplanır; sabitleme seçeneği yoktur.
+
+Birden fazla oyuncuya aynı PIN verilirse o PIN'i bilen kişiler birbirlerinin hesabına girebilir. Yönetici ve oyuncu hesaplarını birbirinden ayırmak için ayrı PIN'ler kullanılmalıdır. Gerçek PIN'leri kaynak kodda veya yayın paketinde tutma.
+
+## Bilgisayarda çalıştırma
+
+Node.js 20 veya üzeri gerekir. Bu klasörde:
+
+```sh
+npm install
+npm start
+```
+
+Ardından [uygulamayı aç](http://localhost:4173). `ayar.js` içindeki bağlantı bilgileri dolu olduğunda uygulama Supabase'deki canlı verileri kullanır. Önizleme adresi yalnızca bu bilgisayardan erişilebilir; ortak kullanım için site dosyaları ayrıca yayınlanmalıdır.
+
+İnternetten bağımsız yerel deneme için `npm run local` veya `node deneme/sunucu.mjs --yerel` kullan. Yeni yerel denemede tüm oyuncuların örnek PIN'i **1234**, yönetici **mert** hesabıdır. Bu modda PIN, puan, mevki ve katılım bilgileri `.veri/` klasöründe tutulur; sunucu yeniden açılınca korunur. Yerel veriler Supabase'e aktarılmaz. Sunucuyu `Ctrl+C` ile kapat. Yerel yedek almak için sunucu kapalıyken `.veri/` klasörünü kopyala.
+
+Bu bilgisayarda `npm` komutu bulunmuyorsa bağımlılıklar zaten kurulu olduğundan doğrudan çalıştırılabilir:
+
+```sh
+node deneme/sunucu.mjs
+```
+
+Örnek puan ve mevkilerle ayrı, geçici bir deneme:
+
+```sh
+node deneme/sunucu.mjs --ornek
+```
+
+Örnek mod `.veri/` klasörünü kullanmaz; değişiklikleri kapanınca silinir ve sayfanın üstünde örnek veri bildirimi görünür. İki sunucuyu aynı anda çalıştırmak için ikinci komutun önüne `PORT=4174` eklenebilir.
+
+Testler:
+
+```sh
+node --test deneme/
+```
+
+## Arkadaşlarınla ortak kullanma
+
+Ortak veri için Supabase bağlantısı ve statik bir web yayını gerekir. Supabase bağlantı bilgileri `ayar.js` dosyasındadır. Başka bir projeye kurmak için:
+
+1. Supabase projesinin SQL düzenleyicisinde `kurulum.sql` dosyasının tamamını çalıştır. Yeniden çalıştırmak oyuncuları ve puanları silmez.
+2. Aynı düzenleyicide `select public.yonetici_yap('mert', 'SECTIGIN_PIN');` komutunu, `SECTIGIN_PIN` yerine kendine ait dört rakamlı bir PIN yazarak çalıştır. Yerel denemedeki PIN'i kullanmak zorunda değilsin.
+   Oyuncuların PIN'lerini yönetici hesabından **Oyuncular → Düzenle → PIN belirle** ile ata. Yeni oyuncu eklerken ad ve PIN birlikte istenir.
+3. `ayar.js` içindeki `ADRES` değerini proje adresi, `ANAHTAR` değerini herkese açık publishable/anon API anahtarı ile doldur. Secret/service role anahtarını kullanma. `ORNEK` değeri `false` kalır.
+4. Yalnızca `index.html`, `uygulama.js`, `takim.js`, `mevkiler.js`, `ayar.js`, `stil.css`, `simge.svg` ve `yazitipi/` klasörünü statik sunucuya yükle.
+
+Yerel `.veri/` klasörü kendiliğinden Supabase'e aktarılmaz. SQL kurulumu ilk 14 oyuncuyu ve o haftanın katılımını oluşturur; sonraki haftalarda oyuncular yeniden “Geliyorum” der. Maç tarihi İstanbul saatine göre cumartesi 01.00'de sonraki haftaya geçer.
+
+## Dosyalar
+
+- `uygulama.js`: maç, puanlama, oyuncular ve yönetici ekranları.
+- `takim.js`: puan farkı ve mevki uygunluğuyla takım dağılımı.
+- `mevkiler.js`: Dört mevki kodu ve eski ayrıntılı mevkilerin dönüşümü.
+- `kurulum.sql`: tablolar, yetkiler ve uygulamanın çağırdığı fonksiyonlar.
+- `deneme/`: yerel PGlite sunucusu ve otomatik testler.
+
+## Mevkilerin etkisi
+
+Birden fazla oyuncu aynı asıl mevkiyi seçebilir. Beş oyuncunun defans tercihi olması geçerlidir. Takım kurarken önce puan farkı en aza indirilir; en küçük farka 0,10 puan yakın adaylardan mevki uygunluğu en iyi olan seçilir. Asıl mevki öncelikli, yan mevki ikinci tercihtir.
+
+Oyuncular yalnızca KL: Kaleci, DF: Defans, OS: Orta saha ve FV: Forvet seçer. Yedi kişilik takımların varsayılan dizilişi 3–2–1'dir: 1 kaleci, 3 defans, 2 orta saha, 1 forvet. Eksik kadrolar oyuncu sayısına göre dağıtılır. Eski ayrıntılı mevki kayıtları bu dört gruba dönüştürülür. Saha üzerinde görünen kod o maçta atanan görevidir; oyuncunun asıl tercihini değiştirmez.

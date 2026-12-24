@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10202a">
+<meta name="robots" content="noindex">
+<title>Ekspres Halısaha</title>
+<meta name="description" content="Cuma gecesi maçının kadrosu, oyuncu puanları ve denk takımları.">
+<link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="preload" href="yazitipi/sofia-sans-extra-condensed-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="uygulama.js"></script>
+</head>
+<body>
+<header class="ust">
+  <div>
+    <h1>Ekspres Halısaha</h1>
+    <p id="tarih"></p>
+  </div>
+  <button type="button" id="kimlik" class="dugme" data-is="kimlik" hidden></button>
+</header>
+<p id="uyari" class="uyari" role="alert" hidden></p>
+<p id="ornek" class="ornek" hidden></p>
+<main id="icerik"><p class="bos">Kadro yükleniyor.</p></main>
+<nav class="sekmeler" aria-label="Bölümler">
+  <a href="#mac">Maç</a>
+  <a href="#puanla">Puanla</a>
+  <a href="#oyuncular">Oyuncular</a>
+  <a href="#oylar">Puanlar</a>
+</nav>
+<dialog id="pencere"></dialog>
+<noscript>Bu sayfanın çalışması için JavaScript açık olmalı.</noscript>
+</body>
+</html>
