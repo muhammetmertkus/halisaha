@@ -1,6 +1,6 @@
 import { ADRES, ANAHTAR, ORNEK } from './ayar.js';
 import { ligTablosu } from './lig.js';
-import { KADRO, takimKur } from './takim.js';
+import { KADRO, takimKur, sabitTakimlar } from './takim.js';
 import { MEVKILER, MEVKI_ADLARI as MEVKI, HATLAR } from './mevkiler.js';
 
 const YENILEME = 15000;
@@ -103,9 +103,10 @@ async function haftayaGec(hafta) {
 let takimOnbellek = {};
 function takimlar() {
   const kadro = asil();
-  const k = JSON.stringify(kadro.map((o) => [o.id, o.ad, o.ort, o.mevki, o.yan]));
+  const k = JSON.stringify([d.denge_modu, d.sabit_takimlar, kadro.map((o) => [o.id, o.ad, o.ort, o.mevki, o.yan])]);
   if (takimOnbellek.k !== k) {
-    takimOnbellek = { k, t: takimKur(kadro) };
+    const t = (d.sabit_takimlar && sabitTakimlar(kadro, d.sabit_takimlar)) || takimKur(kadro);
+    takimOnbellek = { k, t };
   }
   return takimOnbellek;
 }
@@ -172,7 +173,7 @@ function macEkrani() {
         ? 'Henüz kimseye puan verilmedi. İlk puanla birlikte ortalamalar görünür ve takımlar denkleşir.'
         : `Takım ortalamaları arasında ${sayi(fark, 2)} puan var.`,
       ortalamasiz && ortalamasiz < kadro.length ? `${ortalamasiz} oyuncuya henüz puan verilmedi, onlar grubun ortalaması kadar sayılıyor.` : '',
-      ortalamasiz === kadro.length ? '' : 'Puanlar ve mevkiler değiştikçe takımlar otomatik güncellenir.',
+      d.sabit_takimlar ? 'Yönetici bu maçın takımlarını elle düzenledi.' : (ortalamasiz === kadro.length ? '' : `Takımlar ${d.denge_modu === 'onceki' ? 'önceki hafta puanına' : 'genel ortalamaya'} göre otomatik güncellenir.`),
     ].filter(Boolean).join(' ');
     const ort = (x) => ortalamasiz === kadro.length ? '' : sayi(x, 2);
     const dizilis = (x) => x.length === 7 ? '<small class="dizilis">3–2–1</small>' : '';
@@ -191,6 +192,11 @@ function macEkrani() {
       <button class="dugme" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>` : ''}
     ${d.asama === 'puanlama' ? '<button class="dugme ana" data-is="asama" data-deger="tamamlandi">Puanlamayı tamamla</button>' : ''}
     ${d.asama === 'tamamlandi' && d.hafta === d.haftalar.at(-1).hafta ? '<button class="dugme ana" data-is="hafta-ekle">Sonraki haftayı oluştur</button>' : ''}
+    ${kadro.length >= 2 ? '<button class="dugme" data-is="takim-duzenle">Takımları düzenle</button>' : ''}
+    <select class="yazi" id="denge-modu" aria-label="Takım puan hesabı" ${bekleyen ? 'disabled' : ''}>
+      <option value="genel"${d.denge_modu !== 'onceki' ? ' selected' : ''}>Takım hesabı: Genel ortalama</option>
+      <option value="onceki"${d.denge_modu === 'onceki' ? ' selected' : ''}>Takım hesabı: Önceki hafta puanı</option>
+    </select>
     </div>`;
   return `${yonetim}<div class="mac"><section aria-label="Takımlar">${durumum}${hatirlat}${saha}</section>
     <div><section class="bolum"><div class="bolum-bas"><h2>Kadro</h2><span class="soluk">${kadro.length} / ${KADRO} kişi</span></div>
@@ -439,6 +445,42 @@ function kadroPenceresi() {
   pencere.firstChild.onchange=say; say();
 }
 
+function takimDuzenlePenceresi() {
+  const { t } = takimlar();
+  if (!t) return;
+  const aSet = new Set(t.a.map((o) => o.id));
+  const kadro = asil();
+  ac(`<h2>${donemAdi()} · Takımları düzenle</h2>
+    <p class="soluk">Bu maça özel olarak hangi oyuncunun hangi takımda oynadığını seç.</p>
+    <p id="takim-ozet" aria-live="polite"></p>
+    <div class="kadro-secimi">${kadro.map((o) => `<label><input type="checkbox" name="a" value="${o.id}"${aSet.has(o.id) ? ' checked' : ''}><span>${esc(o.ad)}</span><small class="takim-etiket"></small></label>`).join('')}</div>
+    <div class="pencere-alt">${VAZGEC}${d.sabit_takimlar ? '<button type="submit" class="dugme" value="oto">Otomatiğe dön</button>' : ''}<button class="dugme ana" value="kaydet">Takımları kaydet</button></div>`,
+  async (v, is) => {
+    if (is === 'oto') {
+      await degistir('hafta_takim_kaydet', { p_hafta: d.hafta, p_takimlar: null });
+    } else {
+      const a = v.getAll('a').map(Number);
+      const aIds = new Set(a);
+      const b = kadro.map((o) => o.id).filter((id) => !aIds.has(id));
+      await degistir('hafta_takim_kaydet', { p_hafta: d.hafta, p_takimlar: { a, b } });
+    }
+    pencere.close();
+  });
+  const say = () => {
+    const aIds = new Set([...pencere.querySelectorAll('[name=a]:checked')].map((c) => Number(c.value)));
+    const a = kadro.filter((o) => aIds.has(o.id));
+    const b = kadro.filter((o) => !aIds.has(o.id));
+    for (const c of pencere.querySelectorAll('[name=a]')) {
+      c.parentElement.querySelector('.takim-etiket').textContent = c.checked ? 'Yelekliler' : 'Yeleksizler';
+    }
+    const gecerli = a.length > 0 && b.length > 0 && Math.abs(a.length - b.length) <= 1;
+    $('#takim-ozet').textContent = `Yelekliler: ${a.length} · Yeleksizler: ${b.length}` + (gecerli ? '' : ' (kişi sayıları dengeli olmalı)');
+    pencere.querySelector('button.ana').disabled = !gecerli;
+  };
+  pencere.firstChild.onchange = say;
+  say();
+}
+
 function asamaPenceresi(asama) {
   const kapat=asama==='tamamlandi';
   ac(`<h2>${kapat ? 'Puanlama tamamlansın mı?' : 'Maç sonrası puanlamayı aç'}</h2>
@@ -483,6 +525,7 @@ const ISLER = {
   katil: (e) => degistir('hafta_kendi_katilim', { p_hafta: d.hafta, p_geliyor: !!e.dataset.deger }),
   baslangic: () => haftayaGec(0),
   kadro: kadroPenceresi,
+  'takim-duzenle': takimDuzenlePenceresi,
   asama: (e) => asamaPenceresi(e.dataset.deger),
   'hafta-ekle': yeniHaftaPenceresi,
   'geri-al': (e) => { const o=oyuncu(Number(e.dataset.kim)); return degistir('oyuncu_kaydet', {p_oyuncu:o.id,p_ad:o.ad,p_aktif:true}); },
@@ -514,6 +557,11 @@ document.addEventListener('change', async (e) => {
     if (e.target.id === 'hafta-sec') {
       if (bekleyen) { e.target.value=String(seciliHafta); return; }
       await haftayaGec(Number(e.target.value));
+      return;
+    }
+    if (e.target.id === 'denge-modu') {
+      if (bekleyen) { e.target.value = d.denge_modu ?? 'genel'; return; }
+      await degistir('hafta_denge_kaydet', { p_hafta: d.hafta, p_mod: e.target.value });
       return;
     }
     if (e.target.dataset.odul) {

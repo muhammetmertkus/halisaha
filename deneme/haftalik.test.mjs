@@ -120,3 +120,23 @@ test('oyuncu adı, silme ve geri ekleme: geçmiş kadro, puan ve seçim kaybolma
   assert.equal((await c('hafta_durumu',{p_hafta:1})).gelenler.includes(3),true);
   assert.ok(!JSON.stringify(d).includes(anahtarlar[3]));
 });
+
+test('yönetici denge modunu (genel/önceki) ve maça özel takımları belirleyebilir',async(t)=>{
+  const {c,kadro,asama,puan}=await hazirla(t);
+  await puan(0,3,8);
+  await kadro([1,2,3,6]); await asama('puanlama'); await puan(1,3,6);
+  await asama('tamamlandi');
+  await c('hafta_ekle',{p_tarih:'2030-01-04'});
+  await kadro([1,2,3,6],2);
+  let d=await c('hafta_denge_kaydet',{p_hafta:2,p_mod:'onceki'});
+  assert.equal(d.denge_modu,'onceki');
+  assert.equal(d.oyuncular.find(o=>o.id===3).ort,6);
+  assert.match((await c('hafta_denge_kaydet',{p_hafta:2,p_mod:'genel'},1)).hata,/yönetici/);
+  d=await c('hafta_denge_kaydet',{p_hafta:2,p_mod:'genel'});
+  assert.equal(d.oyuncular.find(o=>o.id===3).ort,7);
+  d=await c('hafta_takim_kaydet',{p_hafta:2,p_takimlar:{a:[1,3],b:[2,6]}});
+  assert.deepEqual(d.sabit_takimlar,{a:[1,3],b:[2,6]});
+  assert.match((await c('hafta_takim_kaydet',{p_hafta:2,p_takimlar:{a:[1],b:[2,3,6]}})).hata,/dengeli/);
+  d=await c('hafta_takim_kaydet',{p_hafta:2,p_takimlar:null});
+  assert.equal(d.sabit_takimlar,null);
+});

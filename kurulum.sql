@@ -435,6 +435,7 @@ create table if not exists public.maclar (
   tarih date not null unique,
   asama text not null default 'hazirlik' check (asama in ('hazirlik','puanlama','tamamlandi'))
 );
+alter table public.maclar add column if not exists denge_modu text not null default 'genel' check (denge_modu in ('genel','onceki'));
 create table if not exists public.hafta_puanlari (
   hafta int not null references public.maclar,
   veren int not null references public.oyuncular,
@@ -498,6 +499,8 @@ begin
   h := case when p_hafta=0 then 0 else m.hafta end;
   return jsonb_build_object(
     'hafta',h,'mac',m.tarih,'asama',case when h=0 then 'baslangic' else m.asama end,
+    'denge_modu',m.denge_modu,
+    'sabit_takimlar',case when h=0 then null else (select takimlar from public.sabit_takimlar where mac=m.tarih) end,
     'baslangic_acik',acik,
     'mac_bitti',now() >= ((m.tarih::timestamp + interval '1 hour') at time zone 'Europe/Istanbul'),
     'ben',case when ben.id is not null then jsonb_build_object('id',ben.id,'yonetici',ben.yonetici) end,
@@ -506,7 +509,9 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'ad',o.ad,'mevki',o.mevki,'yan',o.yan,
         'aktif',o.aktif,'kayitli',o.pin is not null,'sira',o.liste_sirasi,
         'oy',coalesce((select sum(q.oy) from public.lig_ortalamalari() q where q.oyuncu=o.id and (h=0 or q.hafta<h)),0),
-        'ort',(select round(avg(q.puan),2) from public.lig_ortalamalari() q where q.oyuncu=o.id and (h=0 or q.hafta<h)))
+        'ort',case when h>0 and m.denge_modu='onceki'
+          then (select round(avg(q.puan),2) from public.lig_ortalamalari() q where q.oyuncu=o.id and q.hafta=h-1)
+          else (select round(avg(q.puan),2) from public.lig_ortalamalari() q where q.oyuncu=o.id and (h=0 or q.hafta<h)) end)
         order by o.liste_sirasi,o.id),'[]') from public.oyuncular o where o.aktif),
     'arsiv',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'ad',ad,'aktif',aktif,'mevki',mevki,'yan',yan) order by liste_sirasi,id),'[]') from public.oyuncular where not aktif),
     'gelenler',(select coalesce(jsonb_agg(oyuncu order by sira),'[]') from public.katilim where mac=m.tarih),
@@ -577,6 +582,7 @@ begin
     return jsonb_build_object('hata','En fazla 14 farklı aktif oyuncu seç.'); end if;
   delete from public.katilim where mac=m.tarih;
   insert into public.katilim(mac,oyuncu) select m.tarih,x from unnest(p_oyuncular) with ordinality as t(x,n) order by n;
+  delete from public.sabit_takimlar where mac=m.tarih;
   return public.hafta_durumu(p_anahtar,p_hafta);
 end $$;
 
@@ -665,18 +671,78 @@ begin
     if not found then return jsonb_build_object('hata','Bu oyuncu listede yok.'); end if;
     if not p_aktif then
       delete from public.oturumlar where oyuncu=p_oyuncu;
+      delete from public.sabit_takimlar s using public.maclar m, public.katilim k
+        where s.mac=m.tarih and k.mac=m.tarih and m.asama='hazirlik' and k.oyuncu=p_oyuncu;
       delete from public.katilim k using public.maclar m where k.mac=m.tarih and m.asama='hazirlik' and k.oyuncu=p_oyuncu;
     end if;
   end if;
   return public.durum(p_anahtar);
 end $$;
 
+create or replace function public.hafta_denge_kaydet(p_anahtar uuid,p_hafta int,p_mod text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar);
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  if p_mod is null or p_mod not in ('genel','onceki') then return jsonb_build_object('hata','Geçersiz denge modu.'); end if;
+  update public.maclar set denge_modu=p_mod where hafta=p_hafta;
+  if not found then return jsonb_build_object('hata','Bu hafta bulunamadı.'); end if;
+  return public.hafta_durumu(p_anahtar,p_hafta);
+end $$;
+
+create or replace function public.hafta_takim_kaydet(p_anahtar uuid,p_hafta int,p_takimlar jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  ben public.oyuncular := public.oturum_oyuncusu(p_anahtar);
+  m public.maclar;
+  ids int[];
+  kadro int[];
+begin
+  if ben.id is null or not ben.yonetici then return jsonb_build_object('hata','Bunu yalnızca yönetici yapabilir.'); end if;
+  select * into m from public.maclar where hafta=p_hafta for update;
+  if m.hafta is null then return jsonb_build_object('hata','Bu hafta bulunamadı.'); end if;
+  if p_takimlar is null then
+    delete from public.sabit_takimlar where mac=m.tarih;
+  else
+    if jsonb_typeof(p_takimlar) is distinct from 'object'
+       or jsonb_typeof(p_takimlar->'a') is distinct from 'array'
+       or jsonb_typeof(p_takimlar->'b') is distinct from 'array' then
+      return jsonb_build_object('hata','İki takımın oyuncu listesi gerekli.');
+    end if;
+    if jsonb_array_length(p_takimlar->'a')=0 or jsonb_array_length(p_takimlar->'b')=0
+       or abs(jsonb_array_length(p_takimlar->'a') - jsonb_array_length(p_takimlar->'b'))>1 then
+      return jsonb_build_object('hata','Takımların kişi sayıları dengeli olmalı.');
+    end if;
+    if exists (select 1 from jsonb_array_elements((p_takimlar->'a') || (p_takimlar->'b')) x
+               where jsonb_typeof(x) is distinct from 'number') then
+      return jsonb_build_object('hata','Takımlarda geçersiz oyuncu var.');
+    end if;
+    begin
+      select array_agg(x::int order by x::int) into ids
+      from jsonb_array_elements_text((p_takimlar->'a') || (p_takimlar->'b')) x;
+    exception when invalid_text_representation or numeric_value_out_of_range then
+      return jsonb_build_object('hata','Takımlarda geçersiz oyuncu var.');
+    end;
+    select array_agg(oyuncu order by oyuncu) into kadro from (
+      select k.oyuncu from public.katilim k where k.mac=m.tarih order by k.sira limit 14
+    ) ilk;
+    if ids is distinct from kadro then
+      return jsonb_build_object('hata','Kadro değişti. Sayfayı yenileyip takımları yeniden kaydet.');
+    end if;
+    insert into public.sabit_takimlar values (m.tarih, p_takimlar)
+    on conflict (mac) do update set takimlar = excluded.takimlar;
+  end if;
+  return public.hafta_durumu(p_anahtar,p_hafta);
+end $$;
+
 revoke execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
   public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
-  public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int) from public,anon,authenticated;
+  public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int),
+  public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb) from public,anon,authenticated;
 grant execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
   public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
-  public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int) to anon;
+  public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int),
+  public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb) to anon;
 
 create or replace function public.hafta_kendi_katilim(p_anahtar uuid,p_hafta int,p_geliyor boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -691,6 +757,7 @@ begin
       return jsonb_build_object('hata','Kadro dolu. En fazla 14 oyuncu seçilebilir.'); end if;
     insert into public.katilim(mac,oyuncu) values(m.tarih,ben.id) on conflict do nothing;
   else delete from public.katilim where mac=m.tarih and oyuncu=ben.id; end if;
+  if found then delete from public.sabit_takimlar where mac=m.tarih; end if;
   return public.hafta_durumu(p_anahtar,p_hafta);
 end $$;
 revoke execute on function public.hafta_kendi_katilim(uuid,int,boolean) from public,anon,authenticated;
