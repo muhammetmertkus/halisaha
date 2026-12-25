@@ -3,7 +3,7 @@ import { ligTablosu, ligYarisi } from './lig.js?v=0.18';
 import { KADRO, takimKur, sabitTakimlar } from './takim.js';
 import { MEVKILER, MEVKI_ADLARI as MEVKI } from './mevkiler.js';
 
-import { OZELLIKLER, oyuncuKarti, yuzluk, ozellikGeneli, fotografHazirla, kartIndir } from './kart.js?v=0.19';
+import { OZELLIKLER, oyuncuKarti, yuzluk, ozellikGeneli, fotografHazirla, kartIndir } from './kart.js?v=0.20';
 import { takimYerlesimi, baglantiListesi, baglantiYolu, UYUM_ADLARI } from './saha.js?v=0.19';
 
 const YENILEME = 15000;
@@ -254,6 +254,12 @@ function takimCiz(yerlesim, ust, mvpSet, cirkefSet) {
   }).join('');
 }
 
+function takimPuani(takim, yedekOrt) {
+  if (d.asama === 'hazirlik') return asil().every(o=>o.ort==null) ? null : yedekOrt;
+  const puanlar=takim.map(o=>haftaPuani(o.id)).filter(x=>x!=null);
+  return puanlar.length ? puanlar.reduce((t,x)=>t+x,0)/puanlar.length : null;
+}
+
 function macEkrani() {
   if (d.hafta === 0) {
     const liste = d.oyuncular.map((o) => ({ ...o, kayit: haftaOrtalamasiKaydi(o.id, 0) }));
@@ -269,19 +275,13 @@ function macEkrani() {
   const bekle = yedek();
   const macSonrasi = d.asama !== 'hazirlik';
   const kalan = b ? puansizlar().length : 0;
-  const ortalamasiz = kadro.filter((o) => o.ort == null).length;
 
   const hatirlat = kalan && puanAcik() ? `<a class="hatirlat" href="#puanla">${kalan} oyuncuya daha puan vermedin</a>` : '';
 
   let saha = '<p class="bos">Takımlar en az 2 kişi gelince burada kurulur.</p>';
   if (t) {
-    const takimOrt = (takim, yedekOrt) => {
-      if (!macSonrasi) return ortalamasiz === kadro.length ? null : yedekOrt;
-      const puanlar = takim.map((o) => haftaPuani(o.id)).filter((x) => x != null);
-      return puanlar.length ? puanlar.reduce((top, x) => top + x, 0) / puanlar.length : null;
-    };
-    const ortA = takimOrt(t.a, t.ortA);
-    const ortB = takimOrt(t.b, t.ortB);
+    const ortA = takimPuani(t.a, t.ortA);
+    const ortB = takimPuani(t.b, t.ortB);
     const not = macSonrasi ? `${d.hafta}. hafta · Maç sonrası puanları` :
       `${d.sabit_takimlar ? '🔒 Takımlar kilitli' : 'Otomatik denge'} · ${d.hafta === 1 ? 'Başlangıç puanları' : d.denge_modu === 'onceki' ? 'Önceki hafta' : 'Genel ortalama'}`;
     const ort = (x) => x == null ? '' : sayi(x, 2);
@@ -292,7 +292,7 @@ function macEkrani() {
     saha = `<div class="takim-adi a"><span><strong>Atletico Yavuztürk</strong>${dizilis(t.a)}</span><strong>${ort(ortA)}</strong></div>
       <div class="saha">${CIZGILER}<svg class="saha-baglantilari" viewBox="0 0 100 212" preserveAspectRatio="none" aria-hidden="true">${takimBaglantilari(yerA)}${takimBaglantilari(yerB)}</svg><ul class="saha-kadro" aria-label="Maç dizilişi">${takimCiz(yerA, true, mvpSet, cirkefSet)}${takimCiz(yerB, false, mvpSet, cirkefSet)}</ul></div>
       <div class="takim-adi"><span><strong>Real Yavuztürk</strong>${dizilis(t.b)}</span><strong>${ort(ortB)}</strong></div>
-      <div class="uyum-aciklama"><span>Mevki uyumu</span><span class="uyum-2"><i></i>Asıl</span><span class="uyum-1"><i></i>Yan</span><span class="uyum-0"><i></i>Farklı</span></div>
+      <div class="saha-alt-araclar"><div class="uyum-aciklama"><span>Mevki uyumu</span><span class="uyum-2"><i></i>Asıl</span><span class="uyum-1"><i></i>Yan</span><span class="uyum-0"><i></i>Farklı</span></div><button type="button" class="dugme kadro-indir" data-is="kadro-indir">↓ Kadroyu indir</button></div>
       <p class="saha-notu">${not}</p>`;
   }
 
@@ -315,7 +315,7 @@ function macEkrani() {
       <option value="onceki"${d.denge_modu === 'onceki' ? ' selected' : ''}>Takım hesabı: Önceki hafta puanı</option>
     </select>
     </div>`;
-  return `${yonetim ? `<details class="mac-yonetim"><summary>Maç yönetimi</summary>${yonetim}</details>` : ''}<div class="mac"><section aria-label="Takımlar">${hatirlat}${t ? '<div class="saha-araclar"><span>Maç kadrosu</span><button type="button" class="dugme kadro-indir" data-is="kadro-indir">↓ Kadroyu indir</button></div>' : ''}${saha}${haftaKontrolu()}</section>
+  return `${yonetim ? `<details class="mac-yonetim"><summary>Maç yönetimi</summary>${yonetim}</details>` : ''}<div class="mac"><section aria-label="Takımlar">${hatirlat}${saha}${haftaKontrolu()}</section>
     <div><section class="bolum"><div class="bolum-bas"><h2>Kadro</h2><span class="soluk">${kadro.length} / ${KADRO} kişi</span></div>
       <ol class="liste">${kadro.map(satir).join('') || '<li class="soluk">Henüz gelen yok.</li>'}</ol></section>
     ${bekle.length ? `<section class="bolum"><div class="bolum-bas"><h2>Yedekler</h2></div><p class="soluk">Kadrodan biri çıkınca sıradaki yedek girer.</p><ol class="liste">${bekle.map(satir).join('')}</ol></section>` : ''}</div></div>`;
@@ -408,7 +408,7 @@ function ligEkrani() {
     .map((o) => ({ ...o, c: seciliHafta == null ? o.cirkef : o.haftaCirkef }))
     .filter((o) => o.c)
     .sort((a, b) => b.c - a.c);
-  return `<div class="bolum-bas"><h2>${seciliHafta == null ? 'Genel lig sıralaması' : `${haftaAdi} · Lig`}</h2><span class="soluk">${satirlar.length} oyuncu</span></div>
+  return `<div class="bolum-bas lig-baslik"><h2>${seciliHafta == null ? 'Genel lig sıralaması' : `${haftaAdi} · Lig`}</h2><span class="soluk">${satirlar.length} oyuncu</span></div>
     ${ligYonetimi()}
     <div class="hafta-secimi"><label for="lig-gorunum">Görünüm</label><select class="yazi" id="lig-gorunum">
       <option value="genel"${ligGorunumu === 'genel' ? ' selected' : ''}>Genel (tüm zamanlar)</option>
@@ -418,13 +418,13 @@ function ligEkrani() {
     <p class="soluk">${seciliHafta == null
       ? 'Tüm zamanlar'
       : `${haftaAdi} sonuçları`}</p>
-    <div class="tablo-kaydir bolum"><table class="lig-tablosu"><thead><tr><th>#</th><th>Oyuncu</th>${seciliHafta == null
+    <div class="tablo-kaydir bolum lig-tablo-kaydir"><table class="lig-tablosu"><colgroup><col class="lig-sira-kol"><col class="lig-oyuncu-kol"><col class="lig-puan-kol"><col class="lig-donem-kol"><col class="lig-mvp-kol"><col class="lig-cirkef-kol"></colgroup><thead><tr><th>#</th><th>Oyuncu</th>${seciliHafta == null
       ? '<th>Genel ort.</th><th>Dönem</th><th>MVP</th><th>Çirkef</th>'
       : `<th>${haftaAdi}</th><th>Genel ort.</th><th>MVP</th><th>Çirkef</th>`}</tr></thead><tbody>
       ${satirlar.map((o, i) => {
         const mvp = seciliHafta == null ? o.mvp : o.haftaMvp;
         const cir = seciliHafta == null ? o.cirkef : o.haftaCirkef;
-        return `<tr><td>${i + 1}</td><th scope="row">${mvp && mvp === enMvp ? TAC : ''}${cir && cir === enCirkef ? CIRKEF : ''}${oyuncuBaglantisi(o)}${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th>${seciliHafta == null
+        return `<tr><td>${i + 1}</td><th scope="row"><div class="lig-oyuncu">${oyuncuBaglantisi(o)}${(mvp && mvp === enMvp) || (cir && cir === enCirkef) ? `<span class="lig-rozetler">${mvp && mvp === enMvp ? TAC : ''}${cir && cir === enCirkef ? CIRKEF : ''}</span>` : ''}</div>${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th>${seciliHafta == null
           ? `<td><strong>${o.genel == null ? '—' : sayi(o.genel, 2)}</strong></td><td>${o.puanlar.length}</td>`
           : `<td><strong>${o.haftaPuan == null ? '—' : sayi(o.haftaPuan, 2)}</strong></td><td>${o.genel == null ? '—' : sayi(o.genel, 2)}</td>`}<td>${mvp}</td><td>${cir}</td></tr>`;
       }).join('')}</tbody></table></div>
@@ -783,10 +783,10 @@ function takimDuzenlePenceresi() {
 function kadroIndirPenceresi() {
   const {t}=takimlar();
   if (!t) return;
-  const an={hafta:d.hafta,tarih:d.mac,kilitli:!!d.sabit_takimlar,
+  const an={hafta:d.hafta,tarih:d.mac,kilitli:!!d.sabit_takimlar,ortalamalar:{a:takimPuani(t.a,t.ortA),b:takimPuani(t.b,t.ortB)},
     takimlar:{a:t.a.map(o=>({...o,puan:yuzluk(gorunenPuan(o))})),b:t.b.map(o=>({...o,puan:yuzluk(gorunenPuan(o))}))},fotograflar:{}};
   const controller=new AbortController();
-  ac(`<h2>Kadroyu indir</h2><p class="soluk">Atletico Yavuztürk ve Real Yavuztürk; oyuncu adları, fotoğrafları ve mevkileriyle birlikte.</p>
+  ac(`<h2>Kadroyu indir</h2><p class="soluk">Atletico Yavuztürk ve Real Yavuztürk; takım puanları, oyuncu adları, fotoğrafları ve mevkileriyle birlikte.</p>
     <fieldset><legend>Dosya biçimi</legend><div class="indirme-bicimleri">
       <label><input type="radio" name="format" value="gif" checked><span><b>GIF</b><small>Hareketli elektrik akışı</small></span></label>
       <label><input type="radio" name="format" value="png"><span><b>PNG</b><small>Tek kare görsel</small></span></label>
@@ -800,7 +800,7 @@ function kadroIndirPenceresi() {
           if (!an.fotograflar[o.id]) delete an.fotograflar[o.id];
         }));
         controller.signal.throwIfAborted();
-        const {kadroIndir}=await import('./kadro-indir.js?v=0.19.1');
+        const {kadroIndir}=await import('./kadro-indir.js?v=0.20');
         await kadroIndir(an,v.get('format'),p=>{durum.textContent=`Kadro hazırlanıyor… %${p}`;},controller.signal);
         pencere.close();
       } catch(h) { if(h.name!=='AbortError') throw h; }

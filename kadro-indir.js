@@ -1,6 +1,6 @@
 import { takimYerlesimi, baglantiListesi, baglantiYolu, UYUM_RENKLERI } from './saha.js?v=0.19';
 
-const W=600, H=1450, PX=30, PY=148, PW=540, PH=PW*2.12;
+const W=600, H=1450, PX=30, PY=212, PW=540, PH=PW*2.12;
 const isimler=['Atletico Yavuztürk','Real Yavuztürk'];
 function tuval(w=W,h=H) { const c=document.createElement('canvas');c.width=w;c.height=h;return c; }
 function yuvarlak(c,x,y,w,h,r=12) { c.beginPath();c.roundRect(x,y,w,h,r); }
@@ -13,6 +13,7 @@ const renk=(p)=>UYUM_RENKLERI[p.uyum]??'#91bac0';
 
 async function sahneHazirla(veri,signal,olcek=.9) {
   await document.fonts.ready;
+  const arma=new Image();arma.src=new URL('./simge.svg?v=0.20',import.meta.url);await arma.decode();
   const fotolar=new Map();
   await Promise.all(Object.entries(veri.fotograflar).map(async([id,src])=>{const im=new Image();im.src=src;await im.decode();fotolar.set(Number(id),im);}));
   signal?.throwIfAborted();
@@ -24,12 +25,26 @@ async function sahneHazirla(veri,signal,olcek=.9) {
   });
   const zemin=tuval(),c=zemin.getContext('2d');
   c.fillStyle='#0b151d';c.fillRect(0,0,W,H);
-  c.fillStyle='#f2e4c0';c.font='800 36px "Sofia Forma",sans-serif';c.fillText('EKSPRES HALISAHA',30,50);
-  c.fillStyle='#93a9b3';c.font='500 15px "Sofia Sans",sans-serif';
-  c.fillText(`${veri.hafta}. HAFTA  ·  ${veri.tarih.split('-').reverse().join('.')}`,31,79);
-  c.textAlign='right';c.fillStyle='#f5b77a';c.fillText('HAK ETMEYENİN BU SAHADA YERİ YOK',570,49);c.textAlign='left';
-  yazi(c,isimler[0],30,125,26,500,'#ffcd85');
-  yazi(c,isimler[1],30,PY+PH+40,26,500,'#77e3f4');
+  const varak=c.createLinearGradient(30,20,570,150);
+  [[0,'#765023'],[.27,'#f7e2ad'],[.5,'#aa803a'],[.75,'#e7ca87'],[1,'#805c2b']].forEach(([p,r])=>varak.addColorStop(p,r));
+  const panel=c.createLinearGradient(30,20,500,150);panel.addColorStop(0,'#242622');panel.addColorStop(1,'#111e25');
+  yuvarlak(c,30,20,540,136,16);c.fillStyle=panel;c.fill();c.strokeStyle=varak;c.lineWidth=1.5;c.stroke();
+  yuvarlak(c,35,25,530,126,12);c.strokeStyle='#dbc18835';c.lineWidth=.7;c.stroke();
+  c.drawImage(arma,44,43,53,60);
+  c.fillStyle='#d3be8e';c.font='600 13px "Sofia Sans",sans-serif';c.fillText('YAVUZTÜRK',112,53);
+  c.fillStyle=varak;c.font='800 40px "Sofia Forma",sans-serif';c.fillText('UNDERGROUND',110,91);
+  c.textAlign='right';c.fillStyle='#dfc58d';c.font='700 14px "Sofia Sans",sans-serif';c.fillText(`${veri.hafta}. HAFTA`,548,53);
+  c.fillStyle='#9ba89f';c.font='500 12px "Sofia Sans",sans-serif';c.fillText(veri.tarih.split('-').reverse().join('.'),548,75);c.textAlign='left';
+  c.strokeStyle='#c8a15c30';c.beginPath();c.moveTo(48,112);c.lineTo(550,112);c.stroke();
+  c.fillStyle='#d5c295';c.font='600 12px "Sofia Sans",sans-serif';c.fillText('HAK ETMEYENİN BU SAHADA YERİ YOK',49,136);
+  const takimBasligi=(index,y,puan)=>{
+    const takimRengi=index===0?'#ffcd85':'#77e3f4';
+    c.textAlign='left';yazi(c,isimler[index],30,y,26,420,takimRengi);
+    yuvarlak(c,480,y-25,90,35,9);c.fillStyle=index===0?'#3a2d1e':'#17333d';c.fill();c.strokeStyle=takimRengi+'88';c.lineWidth=1;c.stroke();
+    c.textAlign='center';yazi(c,puan==null?'—':Number(puan).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}),525,y,23,76,takimRengi);c.textAlign='left';
+  };
+  takimBasligi(0,188,veri.ortalamalar?.a);
+  takimBasligi(1,PY+PH+40,veri.ortalamalar?.b);
   c.save();yuvarlak(c,PX,PY,PW,PH,20);c.clip();
   for(let i=0;i<10;i++){c.fillStyle=i%2?'#103528':'#143d30';c.fillRect(PX,PY+i*PH/10,PW,PH/10+1);}
   const vignette=c.createRadialGradient(W/2,PY+PH/2,60,W/2,PY+PH/2,PH/1.6);
@@ -38,12 +53,7 @@ async function sahneHazirla(veri,signal,olcek=.9) {
   c.strokeRect(3,3,94,184);const markings=new Path2D('M3 95h94M24 3v25h52V3M24 187v-25h52v25M38 3v10h24V3M38 187v-10h24v10M42 3V.5h16V3M42 187v2.5h16V187');c.stroke(markings);
   c.beginPath();c.arc(50,95,13,0,Math.PI*2);c.stroke();c.restore();
   c.strokeStyle='#72c69b66';c.lineWidth=1;yuvarlak(c,PX,PY,PW,PH,20);c.stroke();
-  c.font='600 14px "Sofia Sans",sans-serif';c.fillStyle='#a7bfb5';c.textAlign='center';
-  c.fillText('MEVKİ UYUMU',300,1382);
-  for(const [i,ad] of ['Asıl','Yan','Farklı'].entries()){
-    const x=214+i*88;c.fillStyle=UYUM_RENKLERI[2-i];c.beginPath();c.arc(x-23,1406,3,0,Math.PI*2);c.fill();c.fillStyle='#b5c8c0';c.fillText(ad,x+2,1411);
-  }
-  c.fillStyle='#708f8d';c.font='500 12px "Sofia Sans",sans-serif';c.fillText(veri.kilitli?'Takımlar bu maç için kilitli':'Maç kadrosu',300,1435);
+  c.fillStyle='#708f8d';c.font='500 12px "Sofia Sans",sans-serif';c.textAlign='center';c.fillText(veri.kilitli?'Takımlar bu maç için kilitli':'Yavuztürk Underground · Maç kadrosu',300,1435);
   const kartlar=tuval(),k=kartlar.getContext('2d');
   for(const p of oyuncular){
     const x=PX+p.x*PW/100,y=PY+p.y*PH/100,w=88,h=104;

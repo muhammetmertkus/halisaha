@@ -1,4 +1,4 @@
-# Ekspres Halısaha
+# Yavuztürk Underground
 
 Cuma gecesi 00.00–01.00 maçının kadrosunu toplar ve oyuncu puanları ile mevkileri kullanarak denk iki takım kurar. İlk 14 kişi asıl, sonrakiler geliş sırasına göre yedektir. Kadrodan biri çıkınca sıradaki yedek girer.
 
@@ -98,8 +98,14 @@ Takımlar **Atletico Yavuztürk** ve **Real Yavuztürk** adıyla gösterilir. Ma
 
 ## Kadro indirme ve kart ışığı (v0.19)
 
-Maç ekranında sahanın üzerindeki **Kadroyu indir** düğmesi ile iki takımı adları, fotoğrafları, puanları ve mevkileriyle paylaşabilirsin. Varsayılan **GIF**, 540 × 1305 piksel, 24 karelik ve 2,4 saniyelik döngüdür; elektrik akışı ve auralar hareketlidir. **PNG** seçeneği 1080 × 2610 piksel tek kare üretir. Dosya hazırlanırken ilerleme görünür; Vazgeç işlemi GIF kodlamasını durdurur. Dosyalar cihazda oluşturulur; ek sunucu, Storage veya CDN gerekmez. GIF kodlayıcısının sürümü ve lisansı `vendor/` içindedir.
+Maç ekranında sahanın altındaki mevki uyumu satırında bulunan **Kadroyu indir** düğmesi ile iki takımı adları, fotoğrafları, puanları ve mevkileriyle paylaşabilirsin. Varsayılan **GIF**, 540 × 1305 piksel, 24 karelik ve 2,4 saniyelik döngüdür; elektrik akışı ve auralar hareketlidir. **PNG** seçeneği 1080 × 2610 piksel tek kare üretir. Dosya hazırlanırken ilerleme görünür; Vazgeç işlemi GIF kodlamasını durdurur. Dosyalar cihazda oluşturulur; ek sunucu, Storage veya CDN gerekmez. GIF kodlayıcısının sürümü ve lisansı `vendor/` içindedir.
 
 Oyuncu kartında sürekli, yavaş folyo parıltısı vardır. Alt menü aşağı kaydırırken gizlenir, yukarı kaydırırken geri gelir; klavyeyle odaklandığında görünür kalır. Hareket azaltma tercihi açıksa kart ve saha animasyonları durur; GIF indirme yine açıkça seçilerek kullanılabilir.
 
 Yönetici **Takımları düzenle → Takımları kaydet** ile o maçın takım üyelerini sabitler. Puanlar değişebilir, oyuncuların takım üyelikleri değişmez. **Otomatiğe dön** ile otomatik dağılım geri açılır. Maç kadrosu değiştirilirse eski takım seçimi temizlenir; sonraki maç kendi takım seçimiyle başlar.
+
+## Yavuztürk Underground görünümü (v0.20)
+
+Site ve oyuncu kartları **Yavuztürk Underground** kimliğini kullanır. Üst başlık YU arması ve altın varak çerçeveli ayrı bir paneldir. GIF ve PNG çıktılarında iki takımın adıyla birlikte sitedekiyle aynı hesaplanan takım puanları gösterilir; bu dosyalarda mevki uyumu açıklaması bulunmaz. Sitede Kadroyu indir düğmesi mevki uyumu açıklamasının yanında yer alır.
+
+Lig tablosu telefonlarda tüm sütunları yatay kaydırma olmadan gösterir. İsimler tek satırda kalır; tam isim oyuncu kartı açılarak görülebilir. iPhone 13 için 390 piksel CSS genişliği referans alınır; daha dar 320 piksel görünüm de kontrol edilir.

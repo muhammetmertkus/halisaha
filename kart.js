@@ -31,13 +31,13 @@ export function oyuncuKarti(o, ozellik, genel) {
   return `<article class="oyuncu-karti" aria-label="${esc(o.ad)} oyuncu kartı">
     <div class="kart-ic" style="clip-path:url(#kart-klip-${cerceveId})"><div class="kart-isik"></div><div class="kart-fasetler"></div><div class="kart-sis"></div>
       <div class="kart-kunye"><strong>${yuzluk(genel) ?? '—'}</strong><span>${esc(o.mevki ?? '—')}</span><small>GENEL</small><i>✦</i></div>
-      <span class="kart-seri">EKSPRES<br><b>HALISAHA</b></span>
+      <span class="kart-seri">YAVUZTÜRK<br><b>UNDERGROUND</b></span>
       ${o.foto ? `<div class="kart-foto-hale"><img data-foto="${o.id}:${o.foto}" alt="" decoding="async"></div>` : ''}
       <div class="kart-portre">${o.foto ? `<img data-foto="${o.id}:${o.foto}" alt="${esc(o.ad)}" decoding="async">` : SILUET}</div>
       <div class="kart-sis-on" aria-hidden="true"></div>
       <div class="kart-bilgiler"><h3 style="font-size:${adBoy}">${esc(o.ad)}</h3>
         <dl class="kart-ozellikler">${OZELLIKLER.map(([k, ad, kisa]) => `<div><dt title="${ad}"><abbr title="${ad}">${kisa}</abbr></dt><dd>${yuzluk(ozellik?.[k]) ?? '—'}</dd></div>`).join('')}</dl>
-        <div class="kart-alt"><span>EKSPRES</span><span>✦</span><span>HALISAHA</span></div>
+        <div class="kart-alt"><span>YAVUZTÜRK</span><span>✦</span><span>UNDERGROUND</span></div>
       </div>
     </div>${kartCercevesi(cerceveId)}
   </article>`;
@@ -160,7 +160,7 @@ export async function kartIndir(o, ozellik, genel, foto) {
   ctx.font = '650 27px "Sofia Forma", sans-serif'; ctx.fillText(o.mevki ?? '—', 62, 188);
   ctx.font = '600 8px "Sofia Sans", sans-serif'; ctx.fillText('GENEL', 62, 204);
   ctx.font = '500 21px serif'; ctx.fillText('✦', 62, 237);
-  ctx.textAlign = 'right'; ctx.font = '600 7px "Sofia Sans", sans-serif'; ctx.fillText('EKSPRES', 291, 92); ctx.fillText('HALISAHA', 291, 104);
+  ctx.textAlign = 'right'; ctx.font = '600 7px "Sofia Sans", sans-serif'; ctx.fillText('YAVUZTÜRK', 291, 92); ctx.fillText('UNDERGROUND', 291, 104);
 
   // Oyuncu adı (uzun isimler otomatik küçülür)
   ctx.textAlign = 'center';
@@ -177,7 +177,7 @@ export async function kartIndir(o, ozellik, genel, foto) {
     ctx.fillStyle = '#e6d59a'; ctx.font = '650 15.5px "Sofia Forma", sans-serif'; ctx.fillText(kisa, x, 412);
     ctx.fillStyle = '#fff0bc'; ctx.font = '750 31px "Sofia Forma", sans-serif'; ctx.fillText(String(yuzluk(ozellik?.[k]) ?? '—'), x, 444);
   });
-  ctx.fillStyle = '#c7b778'; ctx.font = '500 6px "Sofia Sans", sans-serif'; ctx.fillText('EKSPRES', 126, 466); ctx.fillText('HALISAHA', 219, 466);
+  ctx.fillStyle = '#c7b778'; ctx.font = '500 6px "Sofia Sans", sans-serif'; ctx.fillText('YAVUZTÜRK', 126, 466); ctx.fillText('UNDERGROUND', 219, 466);
   ctx.restore();
 
   const altin = ctx.createLinearGradient(0, 0, 340, 530);
