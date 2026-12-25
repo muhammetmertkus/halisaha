@@ -24,13 +24,13 @@ function kartCercevesi(id) {
 }
 
 let kartSirasi = 0;
-export function oyuncuKarti(o, ozellik, genel) {
+export function oyuncuKarti(o, ozellik, genel, etiket = 'GENEL') {
   const cerceveId = `${o.id}-${++kartSirasi}`;
   const adUzunluk = String(o.ad ?? '').trim().length;
   const adBoy = adUzunluk > 16 ? '6.6cqw' : adUzunluk > 12 ? '7.8cqw' : adUzunluk > 9 ? '8.6cqw' : '9.4cqw';
   return `<article class="oyuncu-karti" aria-label="${esc(o.ad)} oyuncu kartı">
     <div class="kart-ic" style="clip-path:url(#kart-klip-${cerceveId})"><div class="kart-isik"></div><div class="kart-fasetler"></div><div class="kart-sis"></div>
-      <div class="kart-kunye"><strong>${yuzluk(genel) ?? '—'}</strong><span>${esc(o.mevki ?? '—')}</span><small>GENEL</small><i>✦</i></div>
+      <div class="kart-kunye"><strong>${yuzluk(genel) ?? '—'}</strong><span>${esc(o.mevki ?? '—')}</span><small>${esc(etiket)}</small><i>✦</i></div>
       <span class="kart-seri">YAVUZTÜRK<br><b>UNDERGROUND</b></span>
       ${o.foto ? `<div class="kart-foto-hale"><img data-foto="${o.id}:${o.foto}" alt="" decoding="async"></div>` : ''}
       <div class="kart-portre">${o.foto ? `<img data-foto="${o.id}:${o.foto}" alt="${esc(o.ad)}" decoding="async">` : SILUET}</div>
@@ -70,7 +70,7 @@ export async function fotografHazirla(dosya) {
 }
 
 // Canvas export: yerel fontlar ve fotoğraf dosyaya gömülür; dış hizmet kullanılmaz.
-export async function kartIndir(o, ozellik, genel, foto) {
+export async function kartIndir(o, ozellik, genel, foto, etiket = 'GENEL') {
   await document.fonts.ready;
   const canvas = document.createElement('canvas');
   canvas.width = 1020; canvas.height = 1590;
@@ -158,7 +158,7 @@ export async function kartIndir(o, ozellik, genel, foto) {
   ctx.shadowColor = '#00121c'; ctx.shadowBlur = 10; ctx.textAlign = 'center'; ctx.fillStyle = '#fff0b6';
   ctx.font = '800 76px "Sofia Forma", sans-serif'; ctx.fillText(String(yuzluk(genel) ?? '—'), 62, 158);
   ctx.font = '650 27px "Sofia Forma", sans-serif'; ctx.fillText(o.mevki ?? '—', 62, 188);
-  ctx.font = '600 8px "Sofia Sans", sans-serif'; ctx.fillText('GENEL', 62, 204);
+  ctx.font = '600 8px "Sofia Sans", sans-serif'; ctx.fillText(String(etiket), 62, 204);
   ctx.font = '500 21px serif'; ctx.fillText('✦', 62, 237);
   ctx.textAlign = 'right'; ctx.font = '600 7px "Sofia Sans", sans-serif'; ctx.fillText('YAVUZTÜRK', 291, 92); ctx.fillText('UNDERGROUND', 291, 104);
 

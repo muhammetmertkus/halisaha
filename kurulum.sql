@@ -588,6 +588,10 @@ begin
         round(avg(dribbling),2) dribbling,round(avg(defans),2) defans,round(avg(fizik),2) fizik,count(*) donem
       from (select alan,hafta,avg(hiz) hiz,avg(sut) sut,avg(pas) pas,avg(dribbling) dribbling,avg(defans) defans,avg(fizik) fizik
         from public.oyuncu_ozellikleri group by alan,hafta) donemler group by alan) q),
+    'kartlar_haftalik',(select coalesce(jsonb_agg(to_jsonb(q) order by hafta,oyuncu),'[]') from (
+      select alan as oyuncu,hafta,round(avg(hiz),2) hiz,round(avg(sut),2) sut,round(avg(pas),2) pas,
+        round(avg(dribbling),2) dribbling,round(avg(defans),2) defans,round(avg(fizik),2) fizik
+      from public.oyuncu_ozellikleri group by alan,hafta) q),
     'oylar',case when not oy_gorebilir then '[]'::jsonb when h=0 then
       (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'puan',puan) order by veren,alan),'[]') from public.puanlar)
       else (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'puan',puan) order by veren,alan),'[]') from public.hafta_puanlari where hafta=h) end,

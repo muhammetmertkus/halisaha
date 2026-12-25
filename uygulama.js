@@ -3,7 +3,7 @@ import { ligTablosu, ligYarisi } from './lig.js?v=0.18';
 import { KADRO, takimKur, sabitTakimlar } from './takim.js';
 import { MEVKILER, MEVKI_ADLARI as MEVKI } from './mevkiler.js';
 
-import { OZELLIKLER, oyuncuKarti, yuzluk, ozellikGeneli, fotografHazirla, kartIndir } from './kart.js?v=0.20';
+import { OZELLIKLER, oyuncuKarti, yuzluk, ozellikGeneli, fotografHazirla, kartIndir } from './kart.js?v=0.21';
 import { takimYerlesimi, baglantiListesi, baglantiYolu, UYUM_ADLARI } from './saha.js?v=0.19';
 
 const YENILEME = 15000;
@@ -150,8 +150,19 @@ const mevkiYazisi = (o) => o.mevki
 
 const fotoOnbellek = new Map();
 const fotoIstekleri = new Map();
-const kartGeneli = (id) => ligTablosu(d).find((o) => o.id === id)?.genel ?? null;
-const kartOzellikleri = (id) => (d.kartlar ?? []).find((o) => o.oyuncu === id);
+let kartGorunumu = 'genel';
+const gecerliKartGorunumu = () => (kartGorunumu !== 'genel' && kartGorunumu !== 0 && !d.haftalar.some((h) => h.hafta === kartGorunumu)) ? 'genel' : kartGorunumu;
+const kartEtiketi = (h) => h === 'genel' ? 'GENEL' : h === 0 ? 'BAŞLANGIÇ' : `${h}. HAFTA`;
+const kartOzellikleri = (id, hafta = 'genel') => hafta === 'genel'
+  ? (d.kartlar ?? []).find((o) => o.oyuncu === id)
+  : (d.kartlar_haftalik ?? []).find((o) => o.oyuncu === id && o.hafta === hafta);
+const kartGeneli = (id, hafta = 'genel') => {
+  if (hafta === 'genel') return ligTablosu(d).find((o) => o.id === id)?.genel ?? null;
+  const hp = (d.ortalamalar ?? []).find((p) => p.oyuncu === id && p.hafta === hafta);
+  if (hp) return Number(hp.puan);
+  const oz = kartOzellikleri(id, hafta);
+  return oz ? ozellikGeneli(oz) : null;
+};
 function avatar(o) {
   return `<span class="avatar" aria-hidden="true">${o.foto ? `<img data-foto="${o.id}:${o.foto}" alt="" decoding="async">` : esc(o.ad.slice(0,2).toLocaleUpperCase('tr-TR'))}</span>`;
 }
@@ -192,12 +203,31 @@ function kartlariOlceklendir() {
 document.fonts.ready.then(kartlariOlceklendir);
 
 function kartIcerigi(o) {
-  const ozellik = kartOzellikleri(o.id);
-  const genel = kartGeneli(o.id);
+  const gorunum = gecerliKartGorunumu();
+  const haftalikVeriVar = Array.isArray(d.kartlar_haftalik);
+  const ozellik = kartOzellikleri(o.id, gorunum);
+  const genel = kartGeneli(o.id, gorunum);
+  const etiket = kartEtiketi(gorunum);
   const l = ligTablosu(d).find((x) => x.id === o.id);
-  return `<div class="kart-sahnesi">${oyuncuKarti(o, ozellik, genel)}</div>
-    <div class="kart-istatistik"><div><strong>${genel == null ? '—' : sayi(genel, 2)}</strong><span>Maç ortalaması</span></div><div><strong>${l?.puanlar.filter((p) => p.hafta > 0).length ?? 0}</strong><span>Puanlanan maç</span></div><div><strong>${l?.mvp ?? 0}</strong><span>MVP oyu</span></div></div>
-    ${!ozellik ? '<p class="kart-bos-not">Özellikler ilk değerlendirmeden sonra görünür.</p>' : `<dl class="ozellik-detay">${OZELLIKLER.map(([k, ad]) => `<div><dt>${ad}</dt><dd><span style="--deger:${yuzluk(ozellik[k])}%"></span><b>${yuzluk(ozellik[k])}</b></dd></div>`).join('')}</dl>`}`;
+  const donemler = [...d.haftalar].reverse();
+  const baslangicVar = (d.ortalamalar ?? []).some((p) => p.hafta === 0) || (d.kartlar_haftalik ?? []).some((k) => k.hafta === 0);
+  const mvpSayi = gorunum === 'genel'
+    ? (l?.mvp ?? 0)
+    : (d.oduller ?? []).filter((v) => v.hafta === gorunum && v.alan === o.id && v.tur === 'mvp').reduce((t, v) => t + v.oy, 0);
+  const ortaEtiket = gorunum === 'genel' ? 'Maç ortalaması' : gorunum === 0 ? 'Başlangıç puanı' : `${gorunum}. hafta puanı`;
+  const secici = `<div class="hafta-secimi kart-gorunum-secim"><label for="kart-gorunum">Kart</label><select class="yazi" id="kart-gorunum" data-kart-gorunum="${o.id}">
+    <option value="genel"${gorunum === 'genel' ? ' selected' : ''}>Genel (ortalama)</option>
+    ${donemler.map((h) => `<option value="${h.hafta}"${gorunum === h.hafta ? ' selected' : ''}>${h.hafta}. hafta · ${h.tarih.split('-').reverse().join('.')}</option>`).join('')}
+    ${baslangicVar ? `<option value="0"${gorunum === 0 ? ' selected' : ''}>Başlangıç puanları</option>` : ''}
+  </select></div>`;
+  const bosNot = gorunum === 'genel'
+    ? 'Özellikler ilk değerlendirmeden sonra görünür.'
+    : !haftalikVeriVar
+      ? 'Haftalık özellik verisi henüz yüklenmedi.'
+      : 'Bu dönem için özellik değerlendirmesi yok.';
+  return `${secici}<div class="kart-sahnesi">${oyuncuKarti(o, ozellik, genel, etiket)}</div>
+    <div class="kart-istatistik"><div><strong>${genel == null ? '—' : sayi(genel, 2)}</strong><span>${ortaEtiket}</span></div><div><strong>${l?.puanlar.filter((p) => p.hafta > 0).length ?? 0}</strong><span>Puanlanan maç</span></div><div><strong>${mvpSayi}</strong><span>MVP oyu</span></div></div>
+    ${!ozellik ? `<p class="kart-bos-not">${bosNot}</p>` : `<dl class="ozellik-detay">${OZELLIKLER.map(([k, ad]) => `<div><dt>${ad}</dt><dd><span style="--deger:${yuzluk(ozellik[k])}%"></span><b>${yuzluk(ozellik[k])}</b></dd></div>`).join('')}</dl>`}`;
 }
 function kartimEkrani() {
   const o = ben();
@@ -366,6 +396,13 @@ function puanEkrani() {
 }
 
 let ligGorunumu = 'genel';
+let ligSirala = 'genel';
+const LIG_SIRALAMA = [
+  ['genel', 'Genel ortalama'],
+  ...OZELLIKLER.map(([k, ad, kisa]) => [k, `${ad} (${kisa})`]),
+  ['mvp', 'MVP oyu'],
+  ['cirkef', 'Çirkef oyu'],
+];
 function ligYonetimi() {
   if (!d.ben?.yonetici) return '';
   const haric = new Set(d.lig_haric ?? []);
@@ -391,42 +428,54 @@ function ligEkrani() {
   const oylarHafta = (id, tur) => (d.oduller ?? [])
     .filter((v) => v.hafta === seciliHafta && v.alan === id && v.tur === tur)
     .reduce((t, v) => t + v.oy, 0);
-  const satirlar = seciliHafta == null ? l : l
+  const siralaDegeri = (o, anahtar) => {
+    if (anahtar === 'genel') return seciliHafta == null ? (o.genel ?? -1) : (o.haftaPuan ?? -1);
+    if (anahtar === 'mvp') return seciliHafta == null ? o.mvp : o.haftaMvp;
+    if (anahtar === 'cirkef') return seciliHafta == null ? o.cirkef : o.haftaCirkef;
+    return o.ozellik?.[anahtar] != null ? Number(o.ozellik[anahtar]) : -1;
+  };
+  const satirlar = l
     .map((o) => {
-      const hp = o.puanlar.find((p) => p.hafta === seciliHafta);
+      const hp = seciliHafta == null ? null : o.puanlar.find((p) => p.hafta === seciliHafta);
+      const oz = kartOzellikleri(o.id, seciliHafta == null ? 'genel' : seciliHafta);
       return {
         ...o,
+        ozellik: oz,
         haftaPuan: hp ? Number(hp.puan) : null,
         haftaMvp: seciliHafta ? oylarHafta(o.id, 'mvp') : 0,
         haftaCirkef: seciliHafta ? oylarHafta(o.id, 'cirkef') : 0,
       };
     })
-    .sort((a, b) => (b.haftaPuan ?? -1) - (a.haftaPuan ?? -1) || (b.genel ?? -1) - (a.genel ?? -1) || (a.sira ?? a.id) - (b.sira ?? b.id));
+    .sort((a, b) => siralaDegeri(b, ligSirala) - siralaDegeri(a, ligSirala)
+      || siralaDegeri(b, 'genel') - siralaDegeri(a, 'genel')
+      || (b.genel ?? -1) - (a.genel ?? -1)
+      || (a.sira ?? a.id) - (b.sira ?? b.id));
   const enMvp = Math.max(0, ...satirlar.map((o) => (seciliHafta == null ? o.mvp : o.haftaMvp)));
   const enCirkef = Math.max(0, ...satirlar.map((o) => (seciliHafta == null ? o.cirkef : o.haftaCirkef)));
   const cirkef = satirlar
     .map((o) => ({ ...o, c: seciliHafta == null ? o.cirkef : o.haftaCirkef }))
     .filter((o) => o.c)
     .sort((a, b) => b.c - a.c);
+  const siraBasligi = (anahtar, etiket) => `<th class="${ligSirala === anahtar ? 'sirali' : ''}"><button type="button" class="lig-sirala-baslik" data-is="lig-sirala" data-deger="${anahtar}" aria-pressed="${ligSirala === anahtar}">${etiket}</button></th>`;
   return `<div class="bolum-bas lig-baslik"><h2>${seciliHafta == null ? 'Genel lig sıralaması' : `${haftaAdi} · Lig`}</h2><span class="soluk">${satirlar.length} oyuncu</span></div>
     ${ligYonetimi()}
-    <div class="hafta-secimi"><label for="lig-gorunum">Görünüm</label><select class="yazi" id="lig-gorunum">
-      <option value="genel"${ligGorunumu === 'genel' ? ' selected' : ''}>Genel (tüm zamanlar)</option>
-      ${donemler.map((h) => `<option value="${h.hafta}"${ligGorunumu === h.hafta ? ' selected' : ''}>${h.hafta}. hafta · ${h.tarih.split('-').reverse().join('.')}</option>`).join('')}
-      ${baslangicVar ? `<option value="0"${ligGorunumu === 0 ? ' selected' : ''}>Başlangıç puanları</option>` : ''}
-    </select></div>
-    <p class="soluk">${seciliHafta == null
-      ? 'Tüm zamanlar'
-      : `${haftaAdi} sonuçları`}</p>
-    <div class="tablo-kaydir bolum lig-tablo-kaydir"><table class="lig-tablosu"><colgroup><col class="lig-sira-kol"><col class="lig-oyuncu-kol"><col class="lig-puan-kol"><col class="lig-donem-kol"><col class="lig-mvp-kol"><col class="lig-cirkef-kol"></colgroup><thead><tr><th>#</th><th>Oyuncu</th>${seciliHafta == null
-      ? '<th>Genel ort.</th><th>Dönem</th><th>MVP</th><th>Çirkef</th>'
-      : `<th>${haftaAdi}</th><th>Genel ort.</th><th>MVP</th><th>Çirkef</th>`}</tr></thead><tbody>
+    <div class="lig-kontroller">
+      <div class="hafta-secimi"><label for="lig-gorunum">Görünüm</label><select class="yazi" id="lig-gorunum">
+        <option value="genel"${ligGorunumu === 'genel' ? ' selected' : ''}>Genel (tüm zamanlar)</option>
+        ${donemler.map((h) => `<option value="${h.hafta}"${ligGorunumu === h.hafta ? ' selected' : ''}>${h.hafta}. hafta · ${h.tarih.split('-').reverse().join('.')}</option>`).join('')}
+        ${baslangicVar ? `<option value="0"${ligGorunumu === 0 ? ' selected' : ''}>Başlangıç puanları</option>` : ''}
+      </select></div>
+      <div class="hafta-secimi"><label for="lig-sirala">Sırala</label><select class="yazi" id="lig-sirala">
+        ${LIG_SIRALAMA.map(([k, ad]) => `<option value="${k}"${ligSirala === k ? ' selected' : ''}>${ad}</option>`).join('')}
+      </select></div>
+    </div>
+    <p class="soluk">${seciliHafta == null ? 'Tüm zamanlar' : `${haftaAdi} sonuçları`} · ${LIG_SIRALAMA.find(([k]) => k === ligSirala)?.[1] ?? 'Genel ortalama'} sıralaması</p>
+    <div class="tablo-kaydir bolum lig-tablo-kaydir lig-genis-kaydir"><table class="lig-tablosu lig-tablosu-genis"><thead><tr><th>#</th><th>Oyuncu</th>${siraBasligi('genel', seciliHafta == null ? 'Genel' : haftaAdi)}${OZELLIKLER.map(([k, , kisa]) => siraBasligi(k, kisa)).join('')}${siraBasligi('mvp', 'MVP')}${siraBasligi('cirkef', 'Çirkef')}${seciliHafta == null ? '<th>Dönem</th>' : '<th>Genel</th>'}</tr></thead><tbody>
       ${satirlar.map((o, i) => {
         const mvp = seciliHafta == null ? o.mvp : o.haftaMvp;
         const cir = seciliHafta == null ? o.cirkef : o.haftaCirkef;
-        return `<tr><td>${i + 1}</td><th scope="row"><div class="lig-oyuncu">${oyuncuBaglantisi(o)}${(mvp && mvp === enMvp) || (cir && cir === enCirkef) ? `<span class="lig-rozetler">${mvp && mvp === enMvp ? TAC : ''}${cir && cir === enCirkef ? CIRKEF : ''}</span>` : ''}</div>${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th>${seciliHafta == null
-          ? `<td><strong>${o.genel == null ? '—' : sayi(o.genel, 2)}</strong></td><td>${o.puanlar.length}</td>`
-          : `<td><strong>${o.haftaPuan == null ? '—' : sayi(o.haftaPuan, 2)}</strong></td><td>${o.genel == null ? '—' : sayi(o.genel, 2)}</td>`}<td>${mvp}</td><td>${cir}</td></tr>`;
+        const anaPuan = seciliHafta == null ? o.genel : o.haftaPuan;
+        return `<tr><td>${i + 1}</td><th scope="row"><div class="lig-oyuncu">${oyuncuBaglantisi(o)}${(mvp && mvp === enMvp) || (cir && cir === enCirkef) ? `<span class="lig-rozetler">${mvp && mvp === enMvp ? TAC : ''}${cir && cir === enCirkef ? CIRKEF : ''}</span>` : ''}</div>${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th><td class="${ligSirala === 'genel' ? 'sirali' : ''}"><strong>${anaPuan == null ? '—' : sayi(anaPuan, 2)}</strong></td>${OZELLIKLER.map(([k]) => `<td class="${ligSirala === k ? 'sirali' : ''}">${yuzluk(o.ozellik?.[k]) ?? '—'}</td>`).join('')}<td class="${ligSirala === 'mvp' ? 'sirali' : ''}">${mvp}</td><td class="${ligSirala === 'cirkef' ? 'sirali' : ''}">${cir}</td><td>${seciliHafta == null ? o.puanlar.length : (o.genel == null ? '—' : sayi(o.genel, 2))}</td></tr>`;
       }).join('')}</tbody></table></div>
     <section class="bolum"><h2>${CIRKEF}${seciliHafta == null ? 'En çok çirkef oyu alanlar' : `${haftaAdi} · Çirkef oyları`}</h2><p class="soluk">${seciliHafta == null ? 'Bütün haftalardaki çirkef oylarının toplamı.' : 'Bu haftadaki çirkef oyları.'}</p><ol class="liste">${cirkef.map((o, i) => `<li><span class="sira">${i + 1}</span><span class="kim">${i === 0 ? CIRKEF : ''}${oyuncuBaglantisi(o)}</span><strong>${o.c} oy</strong></li>`).join('') || '<li class="soluk">Henüz çirkef oyu yok.</li>'}</ol></section>`;
 }
@@ -917,8 +966,13 @@ const ISLER = {
         const k = `${o.id}:${o.foto}`;
         foto = fotoOnbellek.get(k) ?? await cagir('oyuncu_foto_al', { p_oyuncu: o.id });
       }
-      await kartIndir(o, kartOzellikleri(o.id), kartGeneli(o.id), foto);
+      const g = gecerliKartGorunumu();
+      await kartIndir(o, kartOzellikleri(o.id, g), kartGeneli(o.id, g), foto, kartEtiketi(g));
     } finally { e.disabled = false; e.textContent = yazi; }
+  },
+  'lig-sirala': (e) => {
+    ligSirala = e.dataset.deger;
+    ciz();
   },
   kart: (e) => kartPenceresi(oyuncu(Number(e.dataset.kim))),
   ozellik: (e) => ozellikPenceresi(oyuncu(Number(e.dataset.kim))),
@@ -981,6 +1035,17 @@ document.addEventListener('change', async (e) => {
       secimler.forEach((s) => { s.disabled = true; });
       taslakOzellik.delete(anahtar);
       await degistir('oyuncu_ozellik_ver', { p_hafta: d.hafta, p_alan: id, p_ozellikler: ozellikler });
+      return;
+    }
+    if (e.target.id === 'kart-gorunum') {
+      kartGorunumu = e.target.value === 'genel' ? 'genel' : Number(e.target.value);
+      const kim = Number(e.target.dataset.kartGorunum);
+      if (pencere.open && kim) kartPenceresi(oyuncu(kim)); else ciz();
+      return;
+    }
+    if (e.target.id === 'lig-sirala') {
+      ligSirala = e.target.value;
+      ciz();
       return;
     }
     if (e.target.id === 'lig-gorunum') {

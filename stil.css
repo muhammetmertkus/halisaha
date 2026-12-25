@@ -543,3 +543,33 @@ body:has(dialog[open]) .sekmeler { opacity:0; pointer-events:none; }
   .lig-baslik h2 { font-size:1.35rem; }
   .lig-baslik > .soluk { font-size:.75rem; flex:none; }
 }
+
+/* v0.21 — kart hafta seçici ve özellik sütunlu sıralanabilir lig tablosu */
+.kart-gorunum-secim { margin:.25rem 0 .2rem; }
+.lig-kontroller { display:grid; gap:.6rem; margin:.25rem 0 .75rem; }
+.lig-kontroller .hafta-secimi { margin:0; }
+@media (min-width:40rem) { .lig-kontroller { grid-template-columns:1fr 1fr; } }
+.lig-genis-kaydir { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.lig-tablosu-genis { table-layout:auto; width:100%; min-width:39rem; }
+.lig-tablosu-genis th, .lig-tablosu-genis td { padding:.55rem .4rem; text-align:center; }
+.lig-tablosu-genis thead th:nth-child(2), .lig-tablosu-genis tbody th { text-align:left; }
+.lig-tablosu-genis tbody th { position:sticky; left:0; background:var(--gece); z-index:1; box-shadow:4px 0 10px #0b151daa; max-width:9.5rem; }
+.lig-tablosu-genis thead th:nth-child(2) { position:sticky; left:0; background:var(--zemin); z-index:2; }
+.lig-tablosu-genis tbody tr:hover th { background:#172932; }
+.lig-tablosu-genis .lig-oyuncu .oyuncu-baglanti { max-width:8.25rem; width:auto; }
+.lig-sirala-baslik {
+  display:inline-flex; align-items:center; justify-content:center;
+  border:0; padding:.15rem .25rem; background:transparent; color:inherit;
+  font:inherit; font-weight:650; cursor:pointer; border-radius:.35rem;
+}
+.lig-sirala-baslik:hover { color:var(--kirec); }
+.lig-tablosu-genis th.sirali, .lig-tablosu-genis th.sirali .lig-sirala-baslik { color:#f5d491; }
+.lig-tablosu-genis td.sirali { background:#f5d49112; color:#f8e2b2; font-weight:700; }
+@media (max-width:40rem) {
+  .lig-tablosu-genis { min-width:33rem; font-size:.76rem; }
+  .lig-tablosu-genis th, .lig-tablosu-genis td { padding:.42rem .3rem; }
+  .lig-tablosu-genis thead th { padding:.55rem .28rem; font-size:.66rem; }
+  .lig-tablosu-genis .lig-oyuncu .oyuncu-baglanti { font-size:.76rem; min-height:2.1rem; gap:.28rem; }
+  .lig-tablosu-genis .avatar { width:1.45rem; height:1.45rem; border-radius:.4rem; font-size:.62rem; }
+  .lig-tablosu-genis strong { font-size:.86rem; }
+}
