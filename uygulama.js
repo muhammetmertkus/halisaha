@@ -521,8 +521,6 @@ function ciz() {
   }
   $('#kimlik').hidden = false;
   $('#kimlik').textContent = ben()?.ad ?? 'Adını seç';
-  $('#rol-etiketi').hidden = !d.ben?.yonetici;
-  $('#ust-yonetim').hidden = !d.ben?.yonetici;
   $('#sekme-yonetim').hidden = !d.ben?.yonetici;
 
   // Yeniden çizimden sonra odak ve sahadaki oyuncuların eski yerleri korunur.
@@ -800,7 +798,7 @@ function kadroIndirPenceresi() {
           if (!an.fotograflar[o.id]) delete an.fotograflar[o.id];
         }));
         controller.signal.throwIfAborted();
-        const {kadroIndir}=await import('./kadro-indir.js?v=0.20.1');
+        const {kadroIndir}=await import('./kadro-indir.js?v=0.20.2');
         await kadroIndir(an,v.get('format'),p=>{durum.textContent=`Kadro hazırlanıyor… %${p}`;},controller.signal);
         pencere.close();
       } catch(h) { if(h.name!=='AbortError') throw h; }

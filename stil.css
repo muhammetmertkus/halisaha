@@ -2,6 +2,8 @@
 @font-face { font-family: "Sofia Sans"; src: url(yazitipi/sofia-sans-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 @font-face { font-family: "Sofia Forma"; src: url(yazitipi/sofia-sans-extra-condensed-latin-wght-normal.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; }
 @font-face { font-family: "Sofia Forma"; src: url(yazitipi/sofia-sans-extra-condensed-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: "Cinzel"; src: url(yazitipi/cinzel-latin-wght-normal.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: "Cinzel"; src: url(yazitipi/cinzel-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 600 800; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 
 :root {
   color-scheme: dark;
@@ -487,27 +489,25 @@ body:has(dialog[open]) .sekmeler { opacity:0; pointer-events:none; }
 /* Yavuztürk Underground: altın varaklı kimlik kartı */
 .ust.altin-baslik {
   position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto;
-  gap:.6rem .9rem; align-items:center; padding:1.1rem 1.15rem .9rem; margin:1rem 0 1.4rem;
-  border:1px solid transparent; border-radius:1.2rem; isolation:isolate;
+  gap:.5rem .75rem; align-items:center; padding:.85rem 1.05rem .72rem; margin:.75rem 0 1.15rem;
+  border:1px solid transparent; border-radius:1.1rem; isolation:isolate;
   background:radial-gradient(ellipse at 15% 0%,#9d753825,transparent 60%) padding-box,linear-gradient(130deg,#202322,#101b21 65%,#14242c) padding-box,linear-gradient(120deg,#775122,#f6dfa6 28%,#b48842 49%,#eed496 75%,#735128) border-box;
   box-shadow:0 12px 32px #0004,inset 0 1px 0 #ffe8af15;
 }
-.altin-baslik::before { content:''; position:absolute; inset:5px; border:1px solid #dfc28126; border-radius:.9rem; pointer-events:none; z-index:-1; }
+.altin-baslik::before { content:''; position:absolute; inset:4px; border:1px solid #dfc28126; border-radius:.85rem; pointer-events:none; z-index:-1; }
 .altin-baslik .marka-metni { min-width:0; }
-.altin-baslik h1 { display:block; margin:0; font:750 clamp(1rem,4.7vw,2rem)/1.15 var(--forma); letter-spacing:.02em; white-space:nowrap; background:linear-gradient(100deg,#d6b77a,#fff0c4 40%,#ddc28b 80%); background-clip:text; -webkit-text-fill-color:transparent; }
-.baslik-eylemler { display:flex; flex-direction:column; align-items:flex-end; gap:.35rem; }
-.altin-baslik #kimlik { max-width:7rem; min-height:2.4rem; font-size:.85rem; padding:.4rem .7rem; border:1px solid #c9a76355; background:#c6a2610c; color:#eedcb3; }
-.altin-baslik .ust-yonetim { min-height:1.5rem; padding:.2rem .5rem; color:#dbc79b; background:transparent; font-size:.65rem; }
-.altin-baslik .admin-etiket { font-size:.6rem; }
-.ust.altin-baslik .atesli-soz { grid-column:1/-1; padding-top:.65rem; margin-top:.2rem; border-top:1px solid #cfae6a26; font-size:clamp(.68rem,2.7vw,.82rem); letter-spacing:.015em; }
+.altin-baslik h1 { display:block; margin:0; font:700 clamp(.95rem,4vw,1.9rem)/1.12 "Cinzel",Georgia,serif; letter-spacing:.035em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:linear-gradient(100deg,#d0ae6a,#fff3cb 42%,#d7b777 82%); background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 1px 2px #0006); }
+.altin-baslik #kimlik { max-width:7.5rem; min-height:2.2rem; font-size:.85rem; padding:.35rem .75rem; border:1px solid #c9a76355; background:#c6a2610c; color:#eedcb3; }
+.ust.altin-baslik .atesli-soz { grid-column:1/-1; padding-top:.5rem; margin-top:0; border-top:1px solid #cfae6a26; font-size:clamp(.72rem,2.7vw,.85rem); letter-spacing:.02em; }
 .altin-baslik .atesli-soz svg { width:.9rem; height:1rem; }
 .altin-baslik .atesli-soz span { background:linear-gradient(90deg,#d6bf8b,#f1dfb4); background-clip:text; }
 .saha-alt-araclar { display:flex; align-items:center; gap:.6rem; margin-top:.9rem; }
 .saha-alt-araclar .uyum-aciklama { flex:1; min-width:0; margin:0; padding:.65rem .6rem; gap:.35rem .65rem; }
 .saha-alt-araclar .kadro-indir { flex:none; white-space:nowrap; min-height:2.7rem; background:linear-gradient(135deg,#43351e,#29271f); color:#f4dba4; border-color:#b6975855; }
 @media (max-width:440px) {
-  .ust.altin-baslik { grid-template-columns:minmax(0,1fr) auto; padding:.9rem .85rem .75rem; gap:.5rem .65rem; }
-  .altin-baslik #kimlik { max-width:5rem; font-size:.75rem; padding-inline:.5rem; }
+  .ust.altin-baslik { padding:.75rem .8rem .65rem; gap:.45rem .55rem; }
+  .altin-baslik h1 { font-size:clamp(.82rem,3.8vw,1.05rem); letter-spacing:.02em; }
+  .altin-baslik #kimlik { max-width:5.2rem; min-height:2rem; font-size:.75rem; padding:.25rem .5rem; }
   .saha-alt-araclar .uyum-aciklama { font-size:.7rem; padding:.5rem; gap:.3rem .55rem; }
   .saha-alt-araclar .uyum-aciklama > span:first-child { flex-basis:100%; }
   .saha-alt-araclar .kadro-indir { font-size:.75rem; padding-inline:.6rem; }
