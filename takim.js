@@ -10,7 +10,7 @@ import { HATLAR, HAT_KODU, mevkiKodu, mevkiGrubu } from './mevkiler.js';
 export { MEVKILER } from './mevkiler.js';
 export const KADRO = 14;
 
-const TOLERANS = 0.1;
+const TOLERANS = 0.25;
 
 // Takım büyüklüğüne göre her mevkide en az / en çok kaç kişi olur.
 function dizilis(n) {
@@ -21,15 +21,35 @@ function dizilis(n) {
   return { az: [Math.min(1, n), 0, 0, 0], cok: [1, 2, 2, 1] };
 }
 
-function mevkiCezasi(oyuncu, m) {
-  if (!oyuncu.mevki) return m === 'K' ? 1.2 : 0.5;
+function mevkiCezasi(oyuncu, m, kaleciVar) {
+  if (!oyuncu.mevki) return m === 'K' ? 0.6 : 0.5;
   if (mevkiGrubu(oyuncu.mevki) === m) return 0;
-  if (oyuncu.yan.some((yan) => mevkiGrubu(yan) === m)) return 0.3;
-  return m === 'K' || mevkiGrubu(oyuncu.mevki) === 'K' ? 3 : 1.5;
+  if (oyuncu.yan.some((yan) => mevkiGrubu(yan) === m)) return m === 'K' && !kaleciVar ? 0.2 : 0.3;
+  if (m === 'K') return kaleciVar ? 2.5 : 0.4;
+  return mevkiGrubu(oyuncu.mevki) === 'K' ? 3 : 1.5;
+}
+
+// İki takım arasında asıl mevki (DF/OS/FV) sayı ve kalite dengesini ölçer.
+function hatDengesiCezasi(a, b) {
+  let ceza = 0;
+  for (const m of ['D', 'O', 'F']) {
+    const ga = a.filter((o) => mevkiGrubu(o.mevki) === m);
+    const gb = b.filter((o) => mevkiGrubu(o.mevki) === m);
+    const fark = Math.abs(ga.length - gb.length);
+    if (fark > 1) ceza += (fark - 1) * 10;
+    if (ga.length !== gb.length && ga.length > 0 && gb.length > 0) {
+      const az = ga.length < gb.length ? ga : gb;
+      const cok = ga.length < gb.length ? gb : ga;
+      const ortAz = ortalama(az);
+      const ortCok = ortalama(cok);
+      if (ortAz < ortCok) ceza += (ortCok - ortAz) * 2;
+    }
+  }
+  return ceza;
 }
 
 // Takımdaki herkese bir mevki verir; toplam ceza en az olacak şekilde.
-export function mevkilereDagit(takim) {
+export function mevkilereDagit(takim, kaleciVar = takim.some((o) => mevkiGrubu(o.mevki) === 'K')) {
   const { az, cok } = dizilis(takim.length);
   const [a, b, c, d] = cok.map((x) => x + 1);
   const boyut = a * b * c * d;
@@ -40,7 +60,7 @@ export function mevkilereDagit(takim) {
   ceza[0] = 0;
   const izler = [];
   for (const oyuncu of takim) {
-    const cezalar = HATLAR.map((m) => mevkiCezasi(oyuncu, m));
+    const cezalar = HATLAR.map((m) => mevkiCezasi(oyuncu, m, kaleciVar));
     const yeni = new Float64Array(boyut).fill(Infinity);
     const iz = new Int8Array(boyut).fill(-1);
     for (let s = 0; s < boyut; s++) {
@@ -83,8 +103,8 @@ function gucleriBelirle(oyuncular) {
 
 const ortalama = (takim) => takim.reduce((t, o) => t + o.guc, 0) / takim.length;
 
-function sonuc(a, b) {
-  const [ya, yb] = [mevkilereDagit(a), mevkilereDagit(b)];
+function sonuc(a, b, kaleciVar) {
+  const [ya, yb] = [mevkilereDagit(a, kaleciVar), mevkilereDagit(b, kaleciVar)];
   return { a: ya.yerler, b: yb.yerler, ortA: ortalama(a), ortB: ortalama(b) };
 }
 
@@ -124,14 +144,15 @@ export function takimKur(oyuncular) {
   }
 
   let en = null;
+  const kaleciVar = g.some((o) => mevkiGrubu(o.mevki) === 'K');
   for (const { maske, fark } of adaylar) {
     if (fark > enAzFark + TOLERANS + 1e-9) continue;
     const a = g.filter((_, i) => maske & (1 << i));
     const b = g.filter((_, i) => !(maske & (1 << i)));
-    const ceza = mevkilereDagit(a).ceza + mevkilereDagit(b).ceza;
+    const ceza = hatDengesiCezasi(a, b) + mevkilereDagit(a, kaleciVar).ceza + mevkilereDagit(b, kaleciVar).ceza;
     if (!en || ceza < en.ceza - 1e-9 || (ceza < en.ceza + 1e-9 && fark < en.fark - 1e-9)) {
       en = { a, b, ceza, fark };
     }
   }
-  return sonuc(en.a, en.b);
+  return sonuc(en.a, en.b, kaleciVar);
 }

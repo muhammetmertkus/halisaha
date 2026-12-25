@@ -168,7 +168,7 @@ test('yetkiler: herkes yalnızca kendini, yönetici herkesi değiştirir', async
   assert.match((await cagir('pin_sifirla', { p_anahtar: y, p_oyuncu: 6 })).hata, /siteden/);
 });
 
-test('takımlar: mevkisiz 14 kişide fark, mümkün olan en küçüğe 0,1 yakın', () => {
+test('takımlar: 14 kişide fark, mümkün olan en küçüğe 0,25 yakın', () => {
   let t = 7;
   const rasgele = () => (t = (t * 16807) % 2147483647) / 2147483647;
   for (let tur = 0; tur < 30; tur++) {
@@ -188,11 +188,32 @@ test('takımlar: mevkisiz 14 kişide fark, mümkün olan en küçüğe 0,1 yakı
       assert.deepEqual(['K','D','O','F'].map((yer) => takim.filter((o) => o.yer === yer).length), [1, 3, 2, 1]);
     }
     assert.deepEqual(idler([...r.a, ...r.b]), l.map((o) => o.id));
-    assert.ok(Math.abs(ort(r.a) - ort(r.b)) <= enAz + 0.1 + 1e-6);
+    assert.ok(Math.abs(ort(r.a) - ort(r.b)) <= enAz + 0.25 + 1e-6);
     // Giriş sırası sonucu değiştirmez.
     const ters = takimKur([...l].reverse());
     assert.deepEqual(idler(ters.a), idler(r.a));
   }
+});
+
+test('hat dengesi: aynı mevkiden 4-1 yerine 3-2 bölünür ve az olana yüksek puanlı düşer', () => {
+  const l = [
+    oyuncu(1, 5.75, 'DF'), oyuncu(2, 7.50, 'DF', ['OS']), oyuncu(3, 7.00, 'FV', ['OS']),
+    oyuncu(4, 4.89, 'DF'), oyuncu(5, 7.38, 'OS', ['DF']), oyuncu(6, 6.00, 'DF', ['FV', 'KL', 'OS']),
+    oyuncu(7, 6.88, 'OS'), oyuncu(8, 7.67, 'OS', ['DF', 'FV', 'KL']), oyuncu(9, 6.88, 'OS'),
+    oyuncu(10, 5.13, 'OS', ['DF']), oyuncu(11, 6.44, 'FV'), oyuncu(12, 6.11, 'OS'),
+    oyuncu(13, 6.22, 'FV'), oyuncu(14, 7.33, 'OS'),
+  ];
+  const r = takimKur(l);
+  for (const m of ['D', 'O', 'F']) {
+    const ca = r.a.filter((o) => mevkiGrubu(o.mevki) === m).length;
+    const cb = r.b.filter((o) => mevkiGrubu(o.mevki) === m).length;
+    assert.ok(Math.abs(ca - cb) <= 1, `${m}: ${ca} vs ${cb}`);
+  }
+  const fva = r.a.filter((o) => mevkiGrubu(o.mevki) === 'F');
+  const fvb = r.b.filter((o) => mevkiGrubu(o.mevki) === 'F');
+  const az = fva.length < fvb.length ? fva : fvb;
+  const cok = fva.length < fvb.length ? fvb : fva;
+  assert.ok(ort(az) >= ort(cok));
 });
 
 test('iki kaleci ayrı takımlara düşer ve kaleye geçer', () => {
