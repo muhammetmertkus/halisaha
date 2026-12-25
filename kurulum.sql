@@ -637,7 +637,9 @@ begin
   end if;
   if p_puan is not null and (p_puan not between 1 and 10 or mod(p_puan * 2, 1) <> 0) then
     return jsonb_build_object('hata','Puan 1 ile 10 arasında, 0,5 adımlarla olmalı.'); end if;
-  delete from public.oyuncu_ozellikleri where hafta=p_hafta and veren=ben.id and alan=p_alan;
+  if p_puan is null then
+    delete from public.oyuncu_ozellikleri where hafta=p_hafta and veren=ben.id and alan=p_alan;
+  end if;
   if p_hafta=0 then
     if p_puan is null then delete from public.puanlar where veren=ben.id and alan=p_alan;
     else insert into public.puanlar values(ben.id,p_alan,p_puan) on conflict(veren,alan) do update set puan=excluded.puan; end if;

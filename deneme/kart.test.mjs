@@ -40,6 +40,10 @@ test('altı özellik atomik kaydedilir; eski genel oy korunur, oy değişimi ve 
   d=await c('hafta_durumu',{p_hafta:0});
   assert.deepEqual(d.ozelliklerim,{});
   d=await c('hafta_puan_ver',{p_hafta:0,p_alan:3,p_puan:9},1);
+  assert.equal(d.puanlarim[3],9);
+  assert.deepEqual(d.ozelliklerim[3],{...ozellikler,hiz:10});
+  assert.equal(Number(d.kartlar.find(k=>k.oyuncu===3).hiz),10);
+  d=await c('hafta_puan_ver',{p_hafta:0,p_alan:3,p_puan:null},1);
   assert.deepEqual(d.ozelliklerim,{}); assert.deepEqual(d.kartlar,[]);
   await puan();
   d=await c('hafta_oy_sil',{p_hafta:0,p_veren:1,p_alan:3});
