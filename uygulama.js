@@ -508,6 +508,14 @@ function oyEkrani() {
     <option value="">Herkes</option>${kisiler.map((o) => `<option value="${o.id}"${oyFiltresi[k] === String(o.id) ? ' selected' : ''}>${esc(o.ad)}</option>`).join('')}</select></div>`;
   const y = d.ben?.yonetici;
   const verenler = [...new Set(tumu.map((o) => o.veren))].map((id) => oyuncu(id)).filter(Boolean);
+  const ozMap = new Map((d.ozellik_oylari ?? []).map((o) => [`${o.veren}:${o.alan}`, o]));
+  const satirHtml = (o) => {
+    const oz = ozMap.get(`${o.veren}:${o.alan}`);
+    const ozSatir = oz
+      ? `<tr class="oy-ozellik-satir"><td colspan="${y ? 4 : 3}"><div class="oy-ozellikler">${OZELLIKLER.map(([k, ad, kisa]) => `<span title="${ad}"><b>${kisa}</b> ${puanYazisi(oz[k])}</span>`).join('')}</div></td></tr>`
+      : '';
+    return `<tr${oz ? ' class="oy-ana-satir"' : ''}><td>${esc(oyuncu(o.veren)?.ad ?? '')}</td><td>${esc(oyuncu(o.alan)?.ad ?? '')}</td><td><strong>${puanYazisi(o.puan)}</strong><span class="soluk"> / 10</span></td>${y ? `<td><button type="button" class="dugme" data-is="oy-sil" data-veren="${o.veren}" data-alan="${o.alan}">Sil</button></td>` : ''}</tr>${ozSatir}`;
+  };
   return `<div class="bolum-bas"><h2>${donemAdi()} · Verilen puanlar</h2><span class="soluk" aria-live="polite">${oylar.length} / ${tumu.length} oy</span></div>
 
     <div class="puan-verenler">
@@ -516,7 +524,7 @@ function oyEkrani() {
     </div>
     <div class="oy-filtreleri">${filtre('veren', 'Puan veren')}${filtre('alan', 'Puan alan')}</div>
     <table class="oy-tablosu" id="oy-tablosu"><thead><tr><th scope="col">Puan veren</th><th scope="col">Puan alan</th><th scope="col">Puan</th>${y ? '<th scope="col"></th>' : ''}</tr></thead>
-      <tbody>${oylar.map((o) => `<tr><td>${esc(oyuncu(o.veren)?.ad ?? '')}</td><td>${esc(oyuncu(o.alan)?.ad ?? '')}</td><td><strong>${puanYazisi(o.puan)}</strong><span class="soluk"> / 10</span></td>${y ? `<td><button type="button" class="dugme" data-is="oy-sil" data-veren="${o.veren}" data-alan="${o.alan}">Sil</button></td>` : ''}</tr>`).join('') ||
+      <tbody>${oylar.map(satirHtml).join('') ||
         `<tr><td colspan="${y ? 4 : 3}" class="bos">Bu seçimde gösterilecek puan yok.</td></tr>`}</tbody></table>
     ${y ? '<div class="bolum"><button type="button" class="dugme" data-is="sifirla">Puanları / veritabanını sıfırla</button></div>' : ''}`;
 }

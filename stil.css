@@ -573,3 +573,10 @@ body:has(dialog[open]) .sekmeler { opacity:0; pointer-events:none; }
   .lig-tablosu-genis .avatar { width:1.45rem; height:1.45rem; border-radius:.4rem; font-size:.62rem; }
   .lig-tablosu-genis strong { font-size:.86rem; }
 }
+
+/* v0.21.1 — oylar ekranında kart özellikleri dökümü */
+.oy-tablosu .oy-ana-satir td { border-bottom:0; padding-bottom:.25rem; }
+.oy-tablosu .oy-ozellik-satir td { padding:0 .35rem .7rem; border-bottom:1px solid var(--zemin-2); text-align:left !important; width:auto !important; }
+.oy-ozellikler { display:flex; flex-wrap:wrap; gap:.3rem; }
+.oy-ozellikler span { padding:.16rem .45rem; border-radius:.4rem; background:var(--zemin); border:1px solid var(--zemin-2); font-size:.76rem; color:var(--kirec); }
+.oy-ozellikler b { font:650 .72rem/1 var(--forma); letter-spacing:.03em; color:var(--soluk); margin-right:.18rem; }

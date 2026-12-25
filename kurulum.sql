@@ -595,6 +595,8 @@ begin
     'oylar',case when not oy_gorebilir then '[]'::jsonb when h=0 then
       (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'puan',puan) order by veren,alan),'[]') from public.puanlar)
       else (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'puan',puan) order by veren,alan),'[]') from public.hafta_puanlari where hafta=h) end,
+    'ozellik_oylari',case when not oy_gorebilir then '[]'::jsonb else
+      (select coalesce(jsonb_agg(jsonb_build_object('veren',veren,'alan',alan,'hiz',hiz,'sut',sut,'pas',pas,'dribbling',dribbling,'defans',defans,'fizik',fizik) order by veren,alan),'[]') from public.oyuncu_ozellikleri where hafta=h) end,
     'oy_gorebilir',oy_gorebilir,
     'oy_gorunurluk',case when ben.yonetici then v_gorunurluk end,
     'oy_gorenler',case when ben.yonetici then v_gorenler end,
