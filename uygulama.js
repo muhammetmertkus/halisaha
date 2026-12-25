@@ -214,9 +214,9 @@ function macEkrani() {
       <ul class="saha">${CIZGILER}${takimCiz(t.a, true, mvpSet, cirkefSet)}${takimCiz(t.b, false, mvpSet, cirkefSet)}</ul>
       <div class="takim-adi"><span><strong>Yeleksizler</strong>${dizilis(t.b)}</span><strong>${ort(t.ortB)}</strong></div>
       <p class="saha-notu">${not}</p>
-      <details class="mevki-aciklama"><summary>Mevkiler nasıl kullanılıyor?</summary>
-        <p>Önce takım puanları denkleştirilir, sonra asıl ve yan mevkilere en uygun dağılım seçilir. Beş oyuncu defans seçebilir; herkesin tercihi korunur, sahadaki görevleri farklı olabilir.</p>
-        <p>Varsayılan diziliş 3–2–1: 1 kaleci, 3 defans, 2 orta saha ve 1 forvet. Mevki seçenekleri KL: Kaleci, DF: Defans, OS: Orta saha ve FV: Forvet. Formanın yanındaki kısaltma bu maçtaki saha görevini gösterir.</p></details>`;
+      <details class="mevki-aciklama"><summary>Takımlar ve mevkiler nasıl kuruluyor?</summary>
+        <p>Önce takım ortalamaları en denk (en küçük farka en fazla 0,25 puan yakın) olacak şekilde adaylar seçilir. Ardından aynı mevkideki oyuncular (DF, OS, FV) iki takıma eşit dağıtılır; sayı tek kalırsa (ör. 3’e 2 veya 2’ye 1) sayıca az olan tarafa daha yüksek puanlı oyuncu verilir.</p>
+        <p>Kadroda özel kaleci (KL) yoksa kaleci yeri esnek doldurulur; herkes sırayla kaleye geçebileceği için saha içi mevki dengesi bozulmaz. Görsel diziliş 3–2–1’dir ve formanın yanındaki kod o maçtaki saha görevini gösterir.</p></details>`;
   }
 
   const satir = (o, i) => `<li><span class="sira">${i + 1}</span><span class="kim">${esc(o.ad)}</span><span class="soluk" title="${o.mevki ? esc(MEVKI[o.mevki]) : ''}">${o.mevki ?? ''}</span></li>`;
