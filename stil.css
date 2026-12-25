@@ -2,8 +2,8 @@
 @font-face { font-family: "Sofia Sans"; src: url(yazitipi/sofia-sans-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 @font-face { font-family: "Sofia Forma"; src: url(yazitipi/sofia-sans-extra-condensed-latin-wght-normal.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; }
 @font-face { font-family: "Sofia Forma"; src: url(yazitipi/sofia-sans-extra-condensed-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
-@font-face { font-family: "Cinzel"; src: url(yazitipi/cinzel-latin-wght-normal.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }
-@font-face { font-family: "Cinzel"; src: url(yazitipi/cinzel-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 600 800; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: "Barlow Condensed"; src: url(yazitipi/barlow-condensed-latin-900.woff2) format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url(yazitipi/barlow-condensed-latin-ext-900.woff2) format("woff2"); font-weight: 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 
 :root {
   color-scheme: dark;
@@ -496,7 +496,7 @@ body:has(dialog[open]) .sekmeler { opacity:0; pointer-events:none; }
 }
 .altin-baslik::before { content:''; position:absolute; inset:4px; border:1px solid #dfc28126; border-radius:.85rem; pointer-events:none; z-index:-1; }
 .altin-baslik .marka-metni { min-width:0; }
-.altin-baslik h1 { display:block; margin:0; font:700 clamp(.95rem,4vw,1.9rem)/1.12 "Cinzel",Georgia,serif; letter-spacing:.035em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:linear-gradient(100deg,#d0ae6a,#fff3cb 42%,#d7b777 82%); background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 1px 2px #0006); }
+.altin-baslik h1 { display:block; margin:0; font:900 clamp(1.15rem,5.2vw,2.35rem)/1.05 "Barlow Condensed","Sofia Forma",sans-serif; text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:linear-gradient(180deg,#fff6d6 0%,#f0cd7e 48%,#c9973e 100%); background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 2px 0 #1f1608) drop-shadow(0 4px 10px rgba(0,0,0,.72)) drop-shadow(0 0 14px rgba(235,189,98,.2)); }
 .altin-baslik #kimlik { max-width:7.5rem; min-height:2.2rem; font-size:.85rem; padding:.35rem .75rem; border:1px solid #c9a76355; background:#c6a2610c; color:#eedcb3; }
 .ust.altin-baslik .atesli-soz { grid-column:1/-1; padding-top:.5rem; margin-top:0; border-top:1px solid #cfae6a26; font-size:clamp(.72rem,2.7vw,.85rem); letter-spacing:.02em; }
 .altin-baslik .atesli-soz svg { width:.9rem; height:1rem; }
@@ -506,7 +506,7 @@ body:has(dialog[open]) .sekmeler { opacity:0; pointer-events:none; }
 .saha-alt-araclar .kadro-indir { flex:none; white-space:nowrap; min-height:2.7rem; background:linear-gradient(135deg,#43351e,#29271f); color:#f4dba4; border-color:#b6975855; }
 @media (max-width:440px) {
   .ust.altin-baslik { padding:.75rem .8rem .65rem; gap:.45rem .55rem; }
-  .altin-baslik h1 { font-size:clamp(.82rem,3.8vw,1.05rem); letter-spacing:.02em; }
+  .altin-baslik h1 { font-size:clamp(1rem,4.9vw,1.35rem); letter-spacing:.025em; }
   .altin-baslik #kimlik { max-width:5.2rem; min-height:2rem; font-size:.75rem; padding:.25rem .5rem; }
   .saha-alt-araclar .uyum-aciklama { font-size:.7rem; padding:.5rem; gap:.3rem .55rem; }
   .saha-alt-araclar .uyum-aciklama > span:first-child { flex-basis:100%; }

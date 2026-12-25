@@ -4,9 +4,9 @@ const W=600, H=1450, PX=30, PY=212, PW=540, PH=PW*2.12;
 const isimler=['Atletico Yavuztürk','Real Yavuztürk'];
 function tuval(w=W,h=H) { const c=document.createElement('canvas');c.width=w;c.height=h;return c; }
 function yuvarlak(c,x,y,w,h,r=12) { c.beginPath();c.roundRect(x,y,w,h,r); }
-function yazi(c,ad,x,y,boy,max,renk='#f0f4ee',aile='"Sofia Sans",sans-serif') {
-  c.fillStyle=renk;c.font=`700 ${boy}px ${aile}`;
-  while(c.measureText(ad).width>max && boy>8) c.font=`700 ${--boy}px ${aile}`;
+function yazi(c,ad,x,y,boy,max,renk='#f0f4ee',aile='"Sofia Sans",sans-serif',agirlik='700') {
+  c.fillStyle=renk;c.font=`${agirlik} ${boy}px ${aile}`;
+  while(c.measureText(ad).width>max && boy>8) c.font=`${agirlik} ${--boy}px ${aile}`;
   c.fillText(ad,x,y);
 }
 const renk=(p)=>UYUM_RENKLERI[p.uyum]??'#91bac0';
@@ -32,7 +32,9 @@ async function sahneHazirla(veri,signal,olcek=1.4) {
   const panel=c.createLinearGradient(30,20,500,150);panel.addColorStop(0,'#242622');panel.addColorStop(1,'#111e25');
   yuvarlak(c,30,20,540,122,16);c.fillStyle=panel;c.fill();c.strokeStyle=varak;c.lineWidth=1.5;c.stroke();
   yuvarlak(c,35,25,530,112,12);c.strokeStyle='#dbc18835';c.lineWidth=.7;c.stroke();
-  yazi(c,'YAVUZTÜRK UNDERGROUND',49,73,26,410,varak,'"Cinzel",Georgia,serif');
+  c.save();c.shadowColor='rgba(0,0,0,0.75)';c.shadowOffsetY=2;c.shadowBlur=6;
+  yazi(c,'YAVUZTÜRK UNDERGROUND',49,75,35,410,varak,'"Barlow Condensed","Sofia Forma",sans-serif','900');
+  c.restore();
   c.textAlign='right';c.fillStyle='#dfc58d';c.font='700 14px "Sofia Sans",sans-serif';c.fillText(`${veri.hafta}. HAFTA`,548,54);
   c.fillStyle='#9ba89f';c.font='500 12px "Sofia Sans",sans-serif';c.fillText(veri.tarih.split('-').reverse().join('.'),548,74);c.textAlign='left';
   c.strokeStyle='#c8a15c30';c.beginPath();c.moveTo(48,96);c.lineTo(550,96);c.stroke();
