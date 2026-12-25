@@ -9,6 +9,7 @@ const SAKLA = 'halisaha-anahtar';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const sayi = (x, k) => x.toLocaleString('tr-TR', { minimumFractionDigits: k, maximumFractionDigits: k });
+const puanYazisi = (x) => Number(x).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 
 let seciliHafta = null;
 let d = null; // sunucudan gelen son durum
@@ -207,7 +208,7 @@ function macEkrani() {
       d.sabit_takimlar ? 'Yönetici bu maçın takımlarını elle düzenledi.' : (ortalamasiz === kadro.length ? '' : `Takımlar ${d.denge_modu === 'onceki' ? 'önceki hafta puanına' : 'genel ortalamaya'} göre otomatik güncellenir.`),
     ].filter(Boolean).join(' ');
     const ort = (x) => ortalamasiz === kadro.length ? '' : sayi(x, 2);
-    const dizilis = (x) => x.length === 7 ? '<small class="dizilis">3–2–1</small>' : '';
+    const dizilis = (x) => x.length === 7 ? '<small class="dizilis">2–3–1</small>' : '';
     const mvpSet = haftaBirincileri('mvp');
     const cirkefSet = haftaBirincileri('cirkef');
     saha = `<div class="takim-adi a"><span><strong>Yelekliler</strong>${dizilis(t.a)}</span><strong>${ort(t.ortA)}</strong></div>
@@ -216,7 +217,7 @@ function macEkrani() {
       <p class="saha-notu">${not}</p>
       <details class="mevki-aciklama"><summary>Takımlar ve mevkiler nasıl kuruluyor?</summary>
         <p>Önce takım ortalamaları en denk (en küçük farka en fazla 0,25 puan yakın) olacak şekilde adaylar seçilir. Ardından aynı mevkideki oyuncular (DF, OS, FV) iki takıma eşit dağıtılır; sayı tek kalırsa (ör. 3’e 2 veya 2’ye 1) sayıca az olan tarafa daha yüksek puanlı oyuncu verilir.</p>
-        <p>Kadroda özel kaleci (KL) yoksa kaleci yeri esnek doldurulur; herkes sırayla kaleye geçebileceği için saha içi mevki dengesi bozulmaz. Görsel diziliş 3–2–1’dir ve formanın yanındaki kod o maçtaki saha görevini gösterir.</p></details>`;
+        <p>Kadroda özel kaleci (KL) yoksa kaleci yeri esnek doldurulur; herkes sırayla kaleye geçebileceği için saha içi mevki dengesi bozulmaz. Görsel diziliş 2–3–1’dir ve formanın yanındaki kod o maçtaki saha görevini gösterir.</p></details>`;
   }
 
   const satir = (o, i) => `<li><span class="sira">${i + 1}</span><span class="kim">${esc(o.ad)}</span><span class="soluk" title="${o.mevki ? esc(MEVKI[o.mevki]) : ''}">${o.mevki ?? ''}</span></li>`;
@@ -265,18 +266,22 @@ function puanEkrani() {
   const acik = puanAcik();
   const digerleri = puanlanacaklar();
   const verilen = digerleri.length - puansizlar().length;
-  const not = acik ? '1 en düşük, 10 en yüksek. Aynı puana yeniden dokununca oyun silinir. Her oyuncunun bu dönemki ortalaması tüm zamanlar ortalamasına bir kez katılır.' :
+  const not = acik ? '1 en düşük, 10 en yüksek (0,5 buçuklu puan verilebilir). Aynı puana yeniden dokununca oyun silinir. Her oyuncunun bu dönemki ortalaması tüm zamanlar ortalamasına bir kez katılır.' :
     d.asama === 'tamamlandi' || (d.hafta === 0 && !d.baslangic_acik) ? 'Bu dönemin değerlendirmesi tamamlandı. Puanlar korunur ve değiştirilemez.' : 'Bu maçta oynamadığın için puan veremezsin; sonuçları görebilirsin.';
   const ortalama = (id) => d.ortalamalar.find((p) => p.hafta === d.hafta && p.oyuncu === id);
+  const puanDugmesi = (id, v, p, bucuk = false) =>
+    `<button type="button" data-is="puan" data-kim="${id}" data-deger="${v}" aria-pressed="${p === v}" class="${[bucuk ? 'bucuk' : '', v < p ? 'dolu' : ''].filter(Boolean).join(' ')}">${puanYazisi(v)}</button>`;
   return `<div class="bolum-bas"><h2>${donemAdi()} puanlaması</h2><span class="soluk">${acik ? `${verilen} / ${digerleri.length}` : 'Sonuçlar'}</span></div>
     <p class="soluk">${not} <a href="#oylar">Kim kime puan verdi?</a></p>
     ${odulEkrani()}
     <ul class="puanlar bolum">${(acik ? digerleri : (d.hafta ? asil() : d.oyuncular)).map((o) => {
-      const p = d.puanlarim[o.id];
+      const p = o.id in d.puanlarim ? Number(d.puanlarim[o.id]) : null;
       const sonuc = ortalama(o.id);
       return `<li><div class="bas">${esc(o.ad)}<span>${sonuc ? `${sayi(Number(sonuc.puan),2)} · ${sonuc.oy} oy` : 'Henüz puan yok'}</span></div>
-        ${acik ? `<div class="cetvel" role="group" aria-label="${esc(o.ad)} için puan">${Array.from({ length: 10 }, (_, i) =>
-          `<button type="button" data-is="puan" data-kim="${o.id}" data-deger="${i + 1}" aria-pressed="${p === i + 1}"${i + 1 < p ? ' class="dolu"' : ''}>${i + 1}</button>`).join('')}</div>` : ''}</li>`;
+        ${acik ? `<div class="cetvel" role="group" aria-label="${esc(o.ad)} için puan">${
+          Array.from({ length: 10 }, (_, i) => puanDugmesi(o.id, i + 1, p)).join('') +
+          Array.from({ length: 9 }, (_, i) => puanDugmesi(o.id, i + 1.5, p, true)).join('')
+        }</div>` : ''}</li>`;
     }).join('')}</ul>`;
 }
 
@@ -368,7 +373,7 @@ function oyEkrani() {
     </div>
     <div class="oy-filtreleri">${filtre('veren', 'Puan veren')}${filtre('alan', 'Puan alan')}</div>
     <table class="oy-tablosu" id="oy-tablosu"><thead><tr><th scope="col">Puan veren</th><th scope="col">Puan alan</th><th scope="col">Puan</th>${y ? '<th scope="col"></th>' : ''}</tr></thead>
-      <tbody>${oylar.map((o) => `<tr><td>${esc(oyuncu(o.veren)?.ad ?? '')}</td><td>${esc(oyuncu(o.alan)?.ad ?? '')}</td><td><strong>${o.puan}</strong><span class="soluk"> / 10</span></td>${y ? `<td><button type="button" class="dugme" data-is="oy-sil" data-veren="${o.veren}" data-alan="${o.alan}">Sil</button></td>` : ''}</tr>`).join('') ||
+      <tbody>${oylar.map((o) => `<tr><td>${esc(oyuncu(o.veren)?.ad ?? '')}</td><td>${esc(oyuncu(o.alan)?.ad ?? '')}</td><td><strong>${puanYazisi(o.puan)}</strong><span class="soluk"> / 10</span></td>${y ? `<td><button type="button" class="dugme" data-is="oy-sil" data-veren="${o.veren}" data-alan="${o.alan}">Sil</button></td>` : ''}</tr>`).join('') ||
         `<tr><td colspan="${y ? 4 : 3}" class="bos">Bu seçimde gösterilecek puan yok.</td></tr>`}</tbody></table>
     ${y ? '<div class="bolum"><button type="button" class="dugme" data-is="sifirla">Puanları / veritabanını sıfırla</button></div>' : ''}`;
 }
@@ -722,7 +727,7 @@ const ISLER = {
   puan: (e) => {
     const kim = Number(e.dataset.kim);
     const p = Number(e.dataset.deger);
-    const yeni = d.puanlarim[kim] === p ? null : p;
+    const yeni = Number(d.puanlarim[kim]) === p ? null : p;
     d = { ...d, puanlarim: { ...d.puanlarim } };
     if (yeni) d.puanlarim[kim] = yeni; else delete d.puanlarim[kim];
     ciz();

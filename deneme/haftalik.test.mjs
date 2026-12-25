@@ -197,3 +197,20 @@ test('puanlama açıkken sonraki hafta oluşturulabilir; iki hafta aynı anda ba
   assert.deepEqual((await c('hafta_durumu',{p_hafta:2})).gelenler,[1,2,6,20]);
   assert.deepEqual((await c('hafta_durumu',{p_hafta:1})).gelenler,[1,2,3,6]);
 });
+
+test('buçuklu puanlama (0,5 adım): başlangıç ve haftalık oylarda kaydedilir, geçersiz ondalık reddedilir',async(t)=>{
+  const {c,kadro,asama,puan}=await hazirla(t);
+  let d=await puan(0,3,7.5);
+  assert.equal(d.puanlarim[3],7.5);
+  assert.equal(Number(d.ortalamalar.find(p=>p.hafta===0&&p.oyuncu===3).puan),7.5);
+  assert.match((await puan(0,3,7.3)).hata,/0,5/);
+  assert.match((await puan(0,3,0.5)).hata,/1 ile 10/);
+  assert.match((await puan(0,3,10.5)).hata,/1 ile 10/);
+  await kadro([1,2,3,6]); await asama('puanlama');
+  d=await puan(1,3,8.5);
+  assert.equal(d.puanlarim[3],8.5);
+  assert.equal(d.oylar.find(o=>o.veren===1&&o.alan===3).puan,8.5);
+  assert.equal(ligTablosu(d).find(o=>o.id===3).genel,8); // (7.5 + 8.5) / 2
+  d=await puan(1,3,null);
+  assert.equal(d.puanlarim[3],undefined);
+});

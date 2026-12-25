@@ -185,7 +185,7 @@ test('takımlar: 14 kişide fark, mümkün olan en küçüğe 0,25 yakın', () =
     assert.equal(r.a.length, 7);
     assert.equal(r.b.length, 7);
     for (const takim of [r.a, r.b]) {
-      assert.deepEqual(['K','D','O','F'].map((yer) => takim.filter((o) => o.yer === yer).length), [1, 3, 2, 1]);
+      assert.deepEqual(['K','D','O','F'].map((yer) => takim.filter((o) => o.yer === yer).length), [1, 2, 3, 1]);
     }
     assert.deepEqual(idler([...r.a, ...r.b]), l.map((o) => o.id));
     assert.ok(Math.abs(ort(r.a) - ort(r.b)) <= enAz + 0.25 + 1e-6);
@@ -252,8 +252,8 @@ test('bir takımda beş oyuncu defans tercihi yapabilir; asıl mevkileri değiş
   const {yerler} = mevkilereDagit(t);
   assert.equal(yerler.length, 7);
   assert.equal(yerler.filter((o) => mevkiGrubu(o.mevki) === 'D').length, 5);
-  assert.equal(yerler.filter((o) => o.yer === 'D').length, 3);
-  assert.equal(yerler.filter((o) => o.yer === 'O').length, 2);
+  assert.equal(yerler.filter((o) => o.yer === 'D').length, 2);
+  assert.equal(yerler.filter((o) => o.yer === 'O').length, 3);
   assert.equal(yerler.filter((o) => o.yer === 'K').length, 1);
   assert.equal(yerler.filter((o) => o.yer === 'F').length, 1);
   assert.ok(yerler.every((o) => mevkiGrubu(o.gorev) === o.yer));

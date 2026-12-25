@@ -2,7 +2,7 @@
 
 7'ye 7 halısaha maçları için katılım, oyuncu puanlama ve otomatik takım oluşturma uygulaması.
 
-- Varsayılan diziliş: kaleci + 3 defans + 2 orta saha + 1 forvet.
+- Varsayılan diziliş: kaleci + 2 defans + 3 orta saha + 1 forvet.
 - İlk 14 katılımcı asıl kadro, sonraki oyuncular sıralı yedek.
 - Oyuncu ortalamaları ilk puandan itibaren hesaplanır.
 - Giriş yapan oyuncular kimin kime kaç puan verdiğini görebilir.

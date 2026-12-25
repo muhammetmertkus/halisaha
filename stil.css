@@ -115,6 +115,8 @@ h2 { font: 700 1.625rem/1.1 var(--forma); }
   min-width: 0; height: 2.9rem; padding: 0; border: 0; background: var(--zemin); color: var(--kirec);
   font: 600 1.375rem/1 var(--forma); cursor: pointer; touch-action: manipulation;
 }
+.cetvel button.bucuk { height: 2.35rem; font-size: 1rem; color: var(--soluk); }
+.cetvel button.bucuk.dolu { color: var(--kirec); }
 .cetvel button:hover { background: var(--zemin-2); }
 .cetvel button.dolu { background: #4a6d7b; }
 .cetvel button[aria-pressed="true"] { background: var(--kirec); color: var(--gece); font-weight: 800; }

@@ -63,4 +63,4 @@ Yerel `.veri/` klasörü kendiliğinden Supabase'e aktarılmaz. SQL kurulumu ilk
 
 Birden fazla oyuncu aynı asıl mevkiyi seçebilir. Beş oyuncunun defans tercihi olması geçerlidir. Takım kurarken önce puan farkı en aza indirilir; en küçük farka 0,10 puan yakın adaylardan mevki uygunluğu en iyi olan seçilir. Asıl mevki öncelikli, yan mevki ikinci tercihtir.
 
-Oyuncular yalnızca KL: Kaleci, DF: Defans, OS: Orta saha ve FV: Forvet seçer. Yedi kişilik takımların varsayılan dizilişi 3–2–1'dir: 1 kaleci, 3 defans, 2 orta saha, 1 forvet. Eksik kadrolar oyuncu sayısına göre dağıtılır. Eski ayrıntılı mevki kayıtları bu dört gruba dönüştürülür. Saha üzerinde görünen kod o maçta atanan görevidir; oyuncunun asıl tercihini değiştirmez.
+Oyuncular yalnızca KL: Kaleci, DF: Defans, OS: Orta saha ve FV: Forvet seçer. Yedi kişilik takımların varsayılan dizilişi 2–3–1'dir: 1 kaleci, 2 defans, 3 orta saha, 1 forvet. Eksik kadrolar oyuncu sayısına göre dağıtılır. Eski ayrıntılı mevki kayıtları bu dört gruba dönüştürülür. Saha üzerinde görünen kod o maçta atanan görevidir; oyuncunun asıl tercihini değiştirmez.

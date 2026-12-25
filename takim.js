@@ -14,8 +14,8 @@ const TOLERANS = 0.25;
 
 // Takım büyüklüğüne göre her mevkide en az / en çok kaç kişi olur.
 function dizilis(n) {
-  // Kaleci + 3 defans + 2 orta saha + 1 forvet (3–2–1).
-  if (n >= 7) return { az: [1, 3, 2, 1], cok: [1, 3, 2, 1] };
+  // Kaleci + 2 defans + 3 orta saha + 1 forvet (2–3–1).
+  if (n >= 7) return { az: [1, 2, 3, 1], cok: [1, 2, 3, 1] };
   if (n === 6) return { az: [1, 1, 1, 1], cok: [1, 2, 3, 2] };
   if (n === 5) return { az: [1, 1, 1, 1], cok: [1, 2, 2, 1] };
   return { az: [Math.min(1, n), 0, 0, 0], cok: [1, 2, 2, 1] };

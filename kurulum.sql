@@ -59,10 +59,13 @@ create table if not exists public.oturumlar (
 create table if not exists public.puanlar (
   veren       int not null references public.oyuncular on delete cascade,
   alan        int not null references public.oyuncular on delete cascade,
-  puan        smallint not null check (puan between 1 and 10),
+  puan        numeric(3,1) not null check (puan between 1 and 10 and mod(puan * 2, 1) = 0),
   primary key (veren, alan),
   check (veren <> alan)
 );
+alter table public.puanlar drop constraint if exists puanlar_puan_check;
+alter table public.puanlar alter column puan type numeric(3,1) using puan::numeric(3,1);
+alter table public.puanlar add constraint puanlar_puan_check check (puan between 1 and 10 and mod(puan * 2, 1) = 0);
 
 create table if not exists public.katilim (
   mac         date not null,
@@ -198,7 +201,8 @@ returns jsonb language sql security definer set search_path = '' as $$
 $$;
 
 -- p_puan boş gelirse verilen puan geri alınır.
-create or replace function public.puan_ver(p_anahtar uuid, p_alan int, p_puan int)
+drop function if exists public.puan_ver(uuid, int, int);
+create or replace function public.puan_ver(p_anahtar uuid, p_alan int, p_puan numeric)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar);
 begin
@@ -209,11 +213,11 @@ begin
   end if;
   if p_puan is null then
     delete from public.puanlar where veren = ben.id and alan = p_alan;
-  elsif p_puan between 1 and 10 then
+  elsif p_puan between 1 and 10 and mod(p_puan * 2, 1) = 0 then
     insert into public.puanlar values (ben.id, p_alan, p_puan)
     on conflict (veren, alan) do update set puan = excluded.puan;
   else
-    return jsonb_build_object('hata', 'Puan 1 ile 10 arasında olmalı.');
+    return jsonb_build_object('hata', 'Puan 1 ile 10 arasında, 0,5 adımlarla olmalı.');
   end if;
   return public.durum(p_anahtar);
 end $$;
@@ -392,7 +396,7 @@ revoke execute on function
 -- Yeni fonksiyonların varsayılan PUBLIC yetkilerini de açıkça kaldır.
 revoke execute on function
   public.durum(uuid), public.giris(int, text), public.cikis(uuid),
-  public.puan_ver(uuid, int, int), public.mevki_kaydet(uuid, int, text, text[]),
+  public.puan_ver(uuid, int, numeric), public.mevki_kaydet(uuid, int, text, text[]),
   public.katil(uuid, int, boolean), public.oyuncu_kaydet(uuid, int, text, boolean),
   public.pin_sifirla(uuid, int), public.pin_kaydet(uuid, int, text), public.takim_sabitle(uuid, jsonb)
   from public, anon, authenticated;
@@ -400,7 +404,7 @@ revoke execute on function
 grant usage on schema public to anon;
 grant execute on function
   public.durum(uuid), public.giris(int, text), public.cikis(uuid),
-  public.puan_ver(uuid, int, int), public.mevki_kaydet(uuid, int, text, text[]),
+  public.puan_ver(uuid, int, numeric), public.mevki_kaydet(uuid, int, text, text[]),
   public.katil(uuid, int, boolean), public.oyuncu_kaydet(uuid, int, text, boolean),
   public.pin_sifirla(uuid, int), public.pin_kaydet(uuid, int, text)
   to anon;
@@ -437,9 +441,12 @@ create table if not exists public.hafta_puanlari (
   hafta int not null references public.maclar,
   veren int not null references public.oyuncular,
   alan int not null references public.oyuncular,
-  puan smallint not null check (puan between 1 and 10),
+  puan numeric(3,1) not null check (puan between 1 and 10 and mod(puan * 2, 1) = 0),
   primary key (hafta, veren, alan), check (veren <> alan)
 );
+alter table public.hafta_puanlari drop constraint if exists hafta_puanlari_puan_check;
+alter table public.hafta_puanlari alter column puan type numeric(3,1) using puan::numeric(3,1);
+alter table public.hafta_puanlari add constraint hafta_puanlari_puan_check check (puan between 1 and 10 and mod(puan * 2, 1) = 0);
 create index if not exists hafta_puanlari_alan on public.hafta_puanlari (alan, hafta);
 create table if not exists public.hafta_odulleri (
   hafta int not null references public.maclar,
@@ -545,7 +552,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select public.hafta_durumu(p_anahtar,0)
 $$;
 
-create or replace function public.hafta_puan_ver(p_anahtar uuid,p_hafta int,p_alan int,p_puan int)
+drop function if exists public.hafta_puan_ver(uuid,int,int,int);
+create or replace function public.hafta_puan_ver(p_anahtar uuid,p_hafta int,p_alan int,p_puan numeric)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); m public.maclar;
 begin
@@ -566,7 +574,8 @@ begin
        not exists(select 1 from public.katilim where mac=m.tarih and oyuncu=p_alan) then
       return jsonb_build_object('hata','Yalnızca bu maçta oynayanlar birbirini değerlendirebilir.'); end if;
   end if;
-  if p_puan is not null and p_puan not between 1 and 10 then return jsonb_build_object('hata','Puan 1 ile 10 arasında olmalı.'); end if;
+  if p_puan is not null and (p_puan not between 1 and 10 or mod(p_puan * 2, 1) <> 0) then
+    return jsonb_build_object('hata','Puan 1 ile 10 arasında, 0,5 adımlarla olmalı.'); end if;
   if p_hafta=0 then
     if p_puan is null then delete from public.puanlar where veren=ben.id and alan=p_alan;
     else insert into public.puanlar values(ben.id,p_alan,p_puan) on conflict(veren,alan) do update set puan=excluded.puan; end if;
@@ -576,7 +585,7 @@ begin
   end if;
   return public.hafta_durumu(p_anahtar,p_hafta);
 end $$;
-create or replace function public.puan_ver(p_anahtar uuid,p_alan int,p_puan int)
+create or replace function public.puan_ver(p_anahtar uuid,p_alan int,p_puan numeric)
 returns jsonb language sql security definer set search_path = '' as $$
   select public.hafta_puan_ver(p_anahtar,0,p_alan,p_puan)
 $$;
@@ -831,14 +840,14 @@ begin
   return public.hafta_durumu(p_anahtar,null);
 end $$;
 
-revoke execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
+revoke execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,numeric),
   public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
   public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int),
   public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb),
   public.hafta_oy_sil(uuid,int,int,int),public.veritabani_sifirla(uuid,text,int),
   public.hafta_tarih_kaydet(uuid,int,date),public.yonetici_kaydet(uuid,int,boolean),
   public.oy_gorunurluk_kaydet(uuid,text,int[]) from public,anon,authenticated;
-grant execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,int),
+grant execute on function public.hafta_durumu(uuid,int),public.hafta_puan_ver(uuid,int,int,numeric),
   public.hafta_kadro_kaydet(uuid,int,int[]),public.hafta_asama_kaydet(uuid,int,text),
   public.hafta_ekle(uuid,date),public.hafta_odul_ver(uuid,int,text,int),
   public.hafta_denge_kaydet(uuid,int,text),public.hafta_takim_kaydet(uuid,int,jsonb),
