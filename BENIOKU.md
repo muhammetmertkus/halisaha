@@ -71,10 +71,19 @@ Oyuncular yalnızca KL: Kaleci, DF: Defans, OS: Orta saha ve FV: Forvet seçer. 
 
 **Puanla → Kartı puanla** ile Hız, Şut, Pas, Dribbling, Defans ve Fizik için 1–10 arası, 0,5 adımlarla oy verilir. Altı özelliğin ortalaması en yakın 0,5 puana yuvarlanarak o maçın genel oyu olarak kaydedilir. Kart özellikleri önce her dönemde, sonra dönemler arasında eşit ağırlıkla hesaplanır ve 100 üzerinden gösterilir. Eski genel oylar korunur; geçmiş özellikler tahmin edilmez. Genel oyu hızlı seçimden değiştirmek o kişiye o dönem verdiğin özellik oyunu kaldırır. Oy silme ve sıfırlama işlemleri özellikleri de kaldırır.
 
-Fotoğrafı oyuncunun kendisi veya yönetici ekleyebilir, değiştirebilir ve kaldırabilir. JPG, PNG ve WebP kabul edilir; telefon fotoğrafı cihazda en fazla 640 piksel ve 220 KB veri adresine küçültülür. Fotoğraflar mevcut PIN oturumuyla, doğrudan tablo erişimi kapalı olarak veritabanında saklanır; ek Storage veya Supabase Auth kurulumu gerekmez. Fotoğraf yalnızca gerektiğinde indirilir, sürümüne göre bellekte tutulur; 15 saniyelik durum yenilemelerinde tekrar gönderilmez. Kadro herkese açık olduğu için kart fotoğrafları da herkese açıktır.
+Fotoğrafı oyuncunun kendisi veya yönetici ekleyebilir, değiştirebilir ve kaldırabilir. JPG, PNG ve WebP kabul edilir; telefon fotoğrafı cihazda uzun kenarı en fazla 720 piksel ve 220 KB veri adresine küçültülür. Fotoğraflar mevcut PIN oturumuyla, doğrudan tablo erişimi kapalı olarak veritabanında saklanır; ek Storage veya Supabase Auth kurulumu gerekmez. Fotoğraf yalnızca gerektiğinde indirilir, sürümüne göre bellekte tutulur; 15 saniyelik durum yenilemelerinde tekrar gönderilmez. Kadro herkese açık olduğu için kart fotoğrafları da herkese açıktır.
 
 Mevcut v0.16 kurulumunu yükseltirken Supabase SQL düzenleyicisinde **`guncelleme-v017.sql`** dosyasını çalıştır. Yeni kurulumda yalnızca güncel `kurulum.sql` yeterlidir. Yükseltme dosyası oyuncuları, PINleri, oturumları ve puanları değiştirmez; tekrar çalıştırılabilir.
 
 Gönderilen Mert, Mahir, Berat ve Volkan portrelerinin web için küçültülmüş kopyaları `fotograflar/` içindedir. Yerel sunucu bunları henüz fotoğraf kaydı bulunmayan ilgili oyunculara başlangıç fotoğrafı olarak ekler. Mevcut fotoğrafı veya kullanıcı tarafından kaldırılmış fotoğrafı tekrar eklemez. Canlı fotoğraflar **Kartım → Fotoğraf ekle** ya da yöneticinin oyuncu kartındaki aynı düğmesi ile değiştirilebilir.
+
+### GitHub yayını ve fotoğraflar
+
+- **Yeni Supabase projesi:** güncel `kurulum.sql` yeterlidir; oyuncu kartı tabloları ve fonksiyonları dahildir.
+- **Mevcut v0.16 projesi:** `guncelleme-v017.sql` çalıştırılır. Dosyayı GitHub'a göndermek SQL'i Supabase'de kendiliğinden çalıştırmaz.
+- **Site dosyaları:** `dist/` çıktısı GitHub Pages'de yayınlanır. GitHub Pages ayarlarında yayın kaynağı olarak GitHub Actions seçilir.
+- **Yüklenen fotoğraflar:** tarayıcıdan Supabase'e gönderilir; `public.oyuncu_fotograflari` tablosunun `veri` alanında Base64 veri adresi olarak saklanır. GitHub deposuna yazılmaz; ayrı bir Storage bucket gerekmez. Fotoğrafı oyuncunun kendisi veya yönetici değiştirebilir; görüntüleme herkese açıktır.
+- **Bu klasördeki portreler:** `fotograflar/` yayın paketine dahil edilmez. Yerel denemede görünen başlangıç fotoğrafları canlı Supabase'e otomatik taşınmaz. Canlı sitede yönetici olarak oyuncu kartlarını açıp **Fotoğraf ekle** ile bir kez yükle. Sonraki site yayınları bu kayıtları silmez.
+- **Yerel veriler:** `.veri/` içindeki PIN, puan ve fotoğraflar canlıya otomatik aktarılmaz.
 
 **Kartım → PNG indir** kartı 1020 × 1590 piksel, şeffaf arka planlı PNG olarak telefona veya bilgisayara indirir. Portre, baş kısmı korunarak kartın üst alanına oranlı yerleşir; indirme işlemi cihazda gerçekleşir. Fotoğrafsız kartlarda siluet kullanılır. Saha kadrosu, El Çupakabra ve Los Gulyabani takımlarını altın ve buz mavisi çerçeveli mini kartlarla gösterir. Katılım durum mesajı ve kişisel katılım düğmesi kaldırılmıştır; maç kadrosunu yönetici seçer.
