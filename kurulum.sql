@@ -526,7 +526,9 @@ begin
         'aktif',o.aktif,'kayitli',o.pin is not null,'yonetici',o.yonetici,'sira',o.liste_sirasi,
         'oy',coalesce((select sum(q.oy) from public.lig_ortalamalari() q where q.oyuncu=o.id and (h=0 or q.hafta<h)),0),
         'ort',case when h>0 and m.denge_modu='onceki'
-          then (select round(avg(q.puan),2) from public.lig_ortalamalari() q where q.oyuncu=o.id and q.hafta=h-1)
+          then coalesce(
+            (select round(avg(q.puan),2) from public.lig_ortalamalari() q where q.oyuncu=o.id and q.hafta=h-1),
+            (select q.puan from public.lig_ortalamalari() q where q.oyuncu=o.id and q.hafta<h order by q.hafta desc limit 1))
           else (select round(avg(q.puan),2) from public.lig_ortalamalari() q where q.oyuncu=o.id and (h=0 or q.hafta<h)) end)
         order by o.liste_sirasi,o.id),'[]') from public.oyuncular o where o.aktif),
     'arsiv',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'ad',ad,'aktif',aktif,'mevki',mevki,'yan',yan) order by liste_sirasi,id),'[]') from public.oyuncular where not aktif),

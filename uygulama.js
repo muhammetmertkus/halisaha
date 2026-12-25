@@ -165,6 +165,13 @@ function haftaBirincileri(tur) {
   return new Set(oylar.filter((o) => o.oy === en).map((o) => o.alan));
 }
 
+const haftaOrtalamasiKaydi = (id, h = d.hafta) => d.ortalamalar.find((p) => p.hafta === h && p.oyuncu === id);
+const haftaPuani = (id, h = d.hafta) => {
+  const k = haftaOrtalamasiKaydi(id, h);
+  return k ? Number(k.puan) : null;
+};
+const gorunenPuan = (o) => (d.hafta === 0 || d.asama !== 'hazirlik') ? haftaPuani(o.id) : o.ort;
+
 function takimCiz(takim, ust, mvpSet, cirkefSet) {
   return HATLAR.map((m) => {
     const s = takim.filter((o) => o.yer === m).sort((a, b) => a.id - b.id);
@@ -173,21 +180,29 @@ function takimCiz(takim, ust, mvpSet, cirkefSet) {
       // Üç kişilik satırda kenarlar biraz dışa açılır.
       const sol = s.length === 3 ? [20, 50, 80][i] : x;
       const y = ust ? SATIR[m] : 100 - SATIR[m];
+      const p = gorunenPuan(o);
       const rozet = `${mvpSet.has(o.id) ? `<span class="rozet rozet-mvp" title="Maçın oyuncusu">${TAC}</span>` : ''}${cirkefSet.has(o.id) ? `<span class="rozet rozet-cirkef" title="Maçın çirkefi">${CIRKEF}</span>` : ''}`;
       return `<li data-oyuncu="${o.id}" class="${ust ? 'a' : 'b'}${o.id === d.ben?.id ? ' ben' : ''}" style="left:${sol}%;top:${y}%" title="${esc(o.ad)} — ${o.gorev}: ${esc(MEVKI[o.gorev])}">
-        <span class="forma">${rozet}${FORMA}<span>${o.ort == null ? '' : sayi(o.ort, 1)}</span><small class="gorev">${o.gorev}</small></span>
+        <span class="forma">${rozet}${FORMA}<span>${p == null ? '' : sayi(p, 1)}</span><small class="gorev">${o.gorev}</small></span>
         <span class="ad">${esc(o.ad)}</span></li>`;
     }).join('');
   }).join('');
 }
 
 function macEkrani() {
-  if (d.hafta === 0) return `<h2>Başlangıç değerlendirmesi</h2><p class="bos">İlk maçtan önce oyunculara verilen puanlar burada korunur. Her maçın ortalaması ayrı tutulur; tüm zamanlar puanı dönem ortalamalarının ortalamasıdır.</p>
-    <a class="dugme baglanti" href="#puanla">Başlangıç puanı ver</a>`;
+  if (d.hafta === 0) {
+    const liste = d.oyuncular.map((o) => ({ ...o, kayit: haftaOrtalamasiKaydi(o.id, 0) }));
+    return `<div class="bolum-bas"><h2>Başlangıç kadrosu</h2><span class="soluk">${liste.length} kişi</span></div>
+      <p class="soluk">İlk maçtan önce oyunculara verilen başlangıç puanları burada görünür. 1. hafta maç öncesi takımlar bu puanlara göre kurulur.</p>
+      <div class="bolum"><a class="dugme ana baglanti" href="#puanla">Başlangıç puanı ver</a></div>
+      <ul class="liste bolum">${liste.map((o) => `<li><span class="kim">${esc(o.ad)}<small>${mevkiYazisi(o)}</small></span>
+        <span class="ort">${o.kayit ? sayi(Number(o.kayit.puan), 2) : '<small class="soluk" style="font:400 .9375rem \'Sofia Sans\'">Henüz puan yok</small>'}</span></li>`).join('')}</ul>`;
+  }
   const b = ben();
   const { t } = takimlar();
   const kadro = asil();
   const bekle = yedek();
+  const macSonrasi = d.asama !== 'hazirlik';
   const sira = b ? d.gelenler.indexOf(b.id) : -1;
   const kalan = b ? puansizlar().length : 0;
   const ortalamasiz = kadro.filter((o) => o.ort == null).length;
@@ -199,28 +214,42 @@ function macEkrani() {
 
   let saha = '<p class="bos">Takımlar en az 2 kişi gelince burada kurulur.</p>';
   if (t) {
-    const fark = Math.abs(t.ortA - t.ortB);
-    const not = [
+    const takimOrt = (takim, yedekOrt) => {
+      if (!macSonrasi) return ortalamasiz === kadro.length ? null : yedekOrt;
+      const puanlar = takim.map((o) => haftaPuani(o.id)).filter((x) => x != null);
+      return puanlar.length ? puanlar.reduce((top, x) => top + x, 0) / puanlar.length : null;
+    };
+    const ortA = takimOrt(t.a, t.ortA);
+    const ortB = takimOrt(t.b, t.ortB);
+    const fark = ortA != null && ortB != null ? Math.abs(ortA - ortB) : null;
+    const not = macSonrasi ? [
+      `Gösterilen puanlar: ${d.hafta}. hafta maç sonrası puanları.`,
+      ortA == null && ortB == null ? 'Bu hafta henüz puan verilmedi.' : `Bu hafta takım ortalamaları arasında ${sayi(fark, 2)} puan var.`,
+      'Takımlar maç öncesi kadroyla korunur.',
+    ].join(' ') : [
       ortalamasiz === kadro.length
         ? 'Henüz kimseye puan verilmedi. İlk puanla birlikte ortalamalar görünür ve takımlar denkleşir.'
-        : `Takım ortalamaları arasında ${sayi(fark, 2)} puan var.`,
+        : `Gösterilen puanlar: ${d.hafta === 1 ? 'Başlangıç puanları' : (d.denge_modu === 'onceki' ? `${d.hafta - 1}. hafta puanları` : 'geçmiş genel ortalama')}. Takım ortalamaları arasında ${sayi(fark, 2)} puan var.`,
       ortalamasiz && ortalamasiz < kadro.length ? `${ortalamasiz} oyuncuya henüz puan verilmedi, onlar grubun ortalaması kadar sayılıyor.` : '',
       d.sabit_takimlar ? 'Yönetici bu maçın takımlarını elle düzenledi.' : (ortalamasiz === kadro.length ? '' : `Takımlar ${d.denge_modu === 'onceki' ? 'önceki hafta puanına' : 'genel ortalamaya'} göre otomatik güncellenir.`),
     ].filter(Boolean).join(' ');
-    const ort = (x) => ortalamasiz === kadro.length ? '' : sayi(x, 2);
+    const ort = (x) => x == null ? '' : sayi(x, 2);
     const dizilis = (x) => x.length === 7 ? '<small class="dizilis">2–3–1</small>' : '';
     const mvpSet = haftaBirincileri('mvp');
     const cirkefSet = haftaBirincileri('cirkef');
-    saha = `<div class="takim-adi a"><span><strong>Yelekliler</strong>${dizilis(t.a)}</span><strong>${ort(t.ortA)}</strong></div>
+    saha = `<div class="takim-adi a"><span><strong>Yelekliler</strong>${dizilis(t.a)}</span><strong>${ort(ortA)}</strong></div>
       <ul class="saha">${CIZGILER}${takimCiz(t.a, true, mvpSet, cirkefSet)}${takimCiz(t.b, false, mvpSet, cirkefSet)}</ul>
-      <div class="takim-adi"><span><strong>Yeleksizler</strong>${dizilis(t.b)}</span><strong>${ort(t.ortB)}</strong></div>
+      <div class="takim-adi"><span><strong>Yeleksizler</strong>${dizilis(t.b)}</span><strong>${ort(ortB)}</strong></div>
       <p class="saha-notu">${not}</p>
       <details class="mevki-aciklama"><summary>Takımlar ve mevkiler nasıl kuruluyor?</summary>
         <p>Önce takım ortalamaları en denk (en küçük farka en fazla 0,25 puan yakın) olacak şekilde adaylar seçilir. Ardından aynı mevkideki oyuncular (DF, OS, FV) iki takıma eşit dağıtılır; sayı tek kalırsa (ör. 3’e 2 veya 2’ye 1) sayıca az olan tarafa daha yüksek puanlı oyuncu verilir.</p>
         <p>Kadroda özel kaleci (KL) yoksa kaleci yeri esnek doldurulur; herkes sırayla kaleye geçebileceği için saha içi mevki dengesi bozulmaz. Görsel diziliş 2–3–1’dir ve formanın yanındaki kod o maçtaki saha görevini gösterir.</p></details>`;
   }
 
-  const satir = (o, i) => `<li><span class="sira">${i + 1}</span><span class="kim">${esc(o.ad)}</span><span class="soluk" title="${o.mevki ? esc(MEVKI[o.mevki]) : ''}">${o.mevki ?? ''}</span></li>`;
+  const satir = (o, i) => {
+    const p = gorunenPuan(o);
+    return `<li><span class="sira">${i + 1}</span><span class="kim">${esc(o.ad)}</span><span class="soluk" title="${o.mevki ? esc(MEVKI[o.mevki]) : ''}">${o.mevki ?? ''}</span>${p == null ? '' : `<strong>${sayi(p, 2)}</strong>`}</li>`;
+  };
   const yonetim = !d.ben?.yonetici ? '' : `<div class="hafta-yonetim">
     ${d.asama === 'hazirlik' ? `<button class="dugme ana" data-is="kadro">Bu haftanın kadrosunu seç</button>
       <button class="dugme" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>` : ''}

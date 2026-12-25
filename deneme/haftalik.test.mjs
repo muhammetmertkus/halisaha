@@ -214,3 +214,16 @@ test('buçuklu puanlama (0,5 adım): başlangıç ve haftalık oylarda kaydedili
   d=await puan(1,3,null);
   assert.equal(d.puanlarim[3],undefined);
 });
+
+test('onceki hafta modunda o hafta oynamayan oyuncu son oynadığı haftanın puanını alır',async(t)=>{
+  const {c,kadro,asama,puan}=await hazirla(t);
+  await puan(0,2,8);
+  await kadro([1,3,6],1); await asama('puanlama',1);
+  await puan(1,3,6);
+  await asama('tamamlandi',1);
+  await c('hafta_ekle',{p_tarih:'2030-01-18'});
+  await kadro([1,2,3,6],2);
+  const d=await c('hafta_denge_kaydet',{p_hafta:2,p_mod:'onceki'});
+  assert.equal(d.oyuncular.find(o=>o.id===3).ort,6); // 1. hafta puanı
+  assert.equal(d.oyuncular.find(o=>o.id===2).ort,8); // 1. haftada oynamadı -> başlangıç puanı
+});
