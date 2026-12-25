@@ -6,6 +6,9 @@
 - İlk 14 katılımcı asıl kadro, sonraki oyuncular sıralı yedek.
 - Oyuncu ortalamaları ilk puandan itibaren hesaplanır.
 - Giriş yapan oyuncular kimin kime kaç puan verdiğini görebilir.
+- Mobil alt menü, animasyonlu sekme geçişleri ve oyuncu kartları.
+- Hız, Şut, Pas, Dribbling, Defans ve Fizik değerlendirmeleri; kartta 100 üzerinden puanlar.
+- Oyuncunun veya yöneticinin değiştirebildiği ortak profil fotoğrafları.
 - Ortak veri Supabase'de tutulur; site GitHub Pages'de yayınlanır.
 
 Kurulum ve yerel çalıştırma: [BENIOKU.md](BENIOKU.md).

@@ -1,6 +1,6 @@
 // Ayarlar doluysa Supabase, --yerel ile kalıcı yerel, --ornek ile geçici örnek veriler.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { veritabaniAc } from './sahte-supabase.mjs';
@@ -8,10 +8,10 @@ import { ADRES, ANAHTAR } from '../ayar.js';
 
 const KOK = fileURLToPath(new URL('..', import.meta.url));
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const DOSYALAR = new Set(['index.html', 'uygulama.js', 'takim.js', 'lig.js', 'mevkiler.js', 'ayar.js', 'stil.css', 'simge.svg',
+const DOSYALAR = new Set(['index.html', 'uygulama.js', 'takim.js', 'lig.js', 'kart.js', 'mevkiler.js', 'ayar.js', 'stil.css', 'simge.svg',
   'yazitipi/sofia-sans-latin-wght-normal.woff2', 'yazitipi/sofia-sans-latin-ext-wght-normal.woff2',
   'yazitipi/sofia-sans-extra-condensed-latin-wght-normal.woff2', 'yazitipi/sofia-sans-extra-condensed-latin-ext-wght-normal.woff2']);
-const ISLER = new Set(['durum', 'giris', 'cikis', 'puan_ver', 'mevki_kaydet', 'katil', 'oyuncu_kaydet', 'pin_sifirla', 'pin_kaydet', 'hafta_durumu', 'hafta_puan_ver', 'hafta_kadro_kaydet', 'hafta_asama_kaydet', 'hafta_ekle', 'hafta_odul_ver', 'hafta_kendi_katilim', 'hafta_denge_kaydet', 'hafta_takim_kaydet', 'hafta_oy_sil', 'veritabani_sifirla', 'hafta_tarih_kaydet', 'yonetici_kaydet', 'oy_gorunurluk_kaydet']);
+const ISLER = new Set(['durum', 'giris', 'cikis', 'puan_ver', 'mevki_kaydet', 'katil', 'oyuncu_kaydet', 'pin_sifirla', 'pin_kaydet', 'hafta_durumu', 'hafta_puan_ver', 'hafta_kadro_kaydet', 'hafta_asama_kaydet', 'hafta_ekle', 'hafta_odul_ver', 'hafta_kendi_katilim', 'hafta_denge_kaydet', 'hafta_takim_kaydet', 'hafta_oy_sil', 'veritabani_sifirla', 'hafta_tarih_kaydet', 'yonetici_kaydet', 'oy_gorunurluk_kaydet', 'oyuncu_foto_al', 'oyuncu_foto_kaydet', 'oyuncu_ozellik_ver']);
 
 export async function sunucuAc({ port = 4173, ornek = false, canli = false, dataDir = join(KOK, '.veri') } = {}) {
   if (canli && ornek) throw new Error('Canlı ve örnek mod birlikte açılamaz.');
@@ -25,11 +25,23 @@ export async function sunucuAc({ port = 4173, ornek = false, canli = false, data
     }
   }
 
+  if (db) {
+    for (const dosya of (await readdir(join(KOK, 'fotograflar'))).filter((ad) => ad.endsWith('.png') || ad.endsWith('.webp'))) {
+      const ext = extname(dosya);
+      const ad = dosya.slice(0, -ext.length);
+      const mime = ext === '.png' ? 'image/png' : 'image/webp';
+      const veri = `data:${mime};base64,` + (await readFile(join(KOK, 'fotograflar', dosya))).toString('base64');
+      await db.query('insert into public.oyuncu_fotograflari(oyuncu,veri) select id,$1 from public.oyuncular where ad=$2 on conflict(oyuncu) do nothing', [veri, ad]);
+    }
+  }
+
   if (ornek) {
     await db.exec(`
     select setseed(0.42);
     insert into puanlar select v.id, a.id, least(10, greatest(1, 4 + (a.id * 7) % 5 + floor(random() * 3)::int))
       from oyuncular v, oyuncular a where v.id <> a.id and v.id <= 10 and v.id <> 6;
+    insert into oyuncu_ozellikleri
+      select 0,veren,alan,least(10,puan+.5),puan,greatest(1,puan-.5),puan,greatest(1,puan-1),least(10,puan+1) from puanlar;
     update oyuncular set mevki = (array['KL','DF','OS','FV','DF','OS','OS','DF','FV','OS','DF','OS','KL','DF'])[id],
       yan = case when id % 3 = 0 then array['FV'] else '{}' end where id <> 6 and id <= 14;
     update oyuncular set yan = array_remove(yan, mevki);`);
@@ -48,7 +60,7 @@ export async function sunucuAc({ port = 4173, ornek = false, canli = false, data
         let g = '';
         for await (const p of istek) {
           g += p;
-          if (Buffer.byteLength(g) > 16384) return yaz(413, 'application/json', '{"hata":"İstek çok büyük."}');
+          if (Buffer.byteLength(g) > (ad === 'oyuncu_foto_kaydet' ? 230000 : 16384)) return yaz(413, 'application/json', '{"hata":"İstek çok büyük."}');
         }
         return yaz(200, 'application/json', JSON.stringify(await cagir(ad, JSON.parse(g || '{}'))));
       }

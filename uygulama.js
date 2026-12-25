@@ -3,6 +3,8 @@ import { ligTablosu } from './lig.js';
 import { KADRO, takimKur, sabitTakimlar } from './takim.js';
 import { MEVKILER, MEVKI_ADLARI as MEVKI, HATLAR } from './mevkiler.js';
 
+import { OZELLIKLER, oyuncuKarti, yuzluk, ozellikGeneli, fotografHazirla, kartIndir } from './kart.js';
+
 const YENILEME = 15000;
 const SAKLA = 'halisaha-anahtar';
 
@@ -150,14 +152,75 @@ const mevkiYazisi = (o) => o.mevki
   ? `${o.mevki}: ${MEVKI[o.mevki]}` + (o.yan.length ? `, gerekirse ${o.yan.map((m) => `${m}: ${MEVKI[m]}`).join(' veya ')}` : '')
   : 'Mevkisini seçmedi';
 
+const fotoOnbellek = new Map();
+const fotoIstekleri = new Map();
+const kartGeneli = (id) => ligTablosu(d).find((o) => o.id === id)?.genel ?? null;
+const kartOzellikleri = (id) => (d.kartlar ?? []).find((o) => o.oyuncu === id);
+function avatar(o) {
+  return `<span class="avatar" aria-hidden="true">${o.foto ? `<img data-foto="${o.id}:${o.foto}" alt="" decoding="async">` : esc(o.ad.slice(0,2).toLocaleUpperCase('tr-TR'))}</span>`;
+}
+function oyuncuBaglantisi(o, detay = '') {
+  return `<button type="button" class="oyuncu-baglanti" data-is="kart" data-kim="${o.id}" aria-label="${esc(o.ad)} oyuncu kartı">${avatar(o)}<span>${esc(o.ad)}${detay ? `<small>${detay}</small>` : ''}</span></button>`;
+}
+function fotograflariYukle() {
+  for (const img of document.querySelectorAll('img[data-foto]')) {
+    const k = img.dataset.foto;
+    if (fotoOnbellek.has(k)) { img.src = fotoOnbellek.get(k); continue; }
+    if (!fotoIstekleri.has(k)) {
+      const istek = cagir('oyuncu_foto_al', { p_oyuncu: Number(k.split(':')[0]) }).then((veri) => {
+        if (typeof veri !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(veri)) return;
+        // Aynı oyuncunun eski fotoğrafını bellekte tutma.
+        for (const eski of fotoOnbellek.keys()) if (eski.split(':')[0] === k.split(':')[0]) fotoOnbellek.delete(eski);
+        fotoOnbellek.set(k, veri);
+        for (const e of document.querySelectorAll(`img[data-foto="${k}"]`)) e.src = veri;
+      }).catch(() => {}).finally(() => fotoIstekleri.delete(k));
+      fotoIstekleri.set(k, istek);
+    }
+  }
+}
+function kartMetniniSigdir(kart) {
+  const ad = kart.querySelector('h3');
+  if (!ad) return;
+  ad.style.removeProperty('font-size');
+  const boy = parseFloat(getComputedStyle(ad).fontSize);
+  if (ad.scrollWidth > ad.clientWidth) ad.style.fontSize = `${boy * ad.clientWidth / ad.scrollWidth * .98}px`;
+}
+const kartBoyutIzleyici = new ResizeObserver((kayitlar) => kayitlar.forEach(({target}) => kartMetniniSigdir(target)));
+function kartlariOlceklendir() {
+  kartBoyutIzleyici.disconnect();
+  for (const kart of document.querySelectorAll('.oyuncu-karti')) {
+    kartBoyutIzleyici.observe(kart);
+    kartMetniniSigdir(kart);
+  }
+}
+document.fonts.ready.then(kartlariOlceklendir);
+
+function kartIcerigi(o) {
+  const ozellik = kartOzellikleri(o.id);
+  const genel = kartGeneli(o.id);
+  const l = ligTablosu(d).find((x) => x.id === o.id);
+  return `<div class="kart-sahnesi">${oyuncuKarti(o, ozellik, genel)}</div>
+    <div class="kart-istatistik"><div><strong>${genel == null ? '—' : sayi(genel, 2)}</strong><span>Maç ortalaması</span></div><div><strong>${l?.puanlar.filter((p) => p.hafta > 0).length ?? 0}</strong><span>Puanlanan maç</span></div><div><strong>${l?.mvp ?? 0}</strong><span>MVP oyu</span></div></div>
+    ${!ozellik ? '<p class="kart-bos-not">Özellikler ilk değerlendirmeden sonra görünür.</p>' : `<dl class="ozellik-detay">${OZELLIKLER.map(([k, ad]) => `<div><dt>${ad}</dt><dd><span style="--deger:${yuzluk(ozellik[k])}%"></span><b>${yuzluk(ozellik[k])}</b></dd></div>`).join('')}</dl>`}`;
+}
+function kartimEkrani() {
+  const o = ben();
+  if (!o) return `<div class="bolum-bas"><h2>Oyuncu kartım</h2></div><p class="bos">Kartını görmek için giriş yap.</p><button class="dugme ana genis" data-is="kimlik">Giriş yap</button>`;
+  return `<div class="bolum-bas"><h2>Oyuncu kartım</h2><button type="button" class="dugme kart-indir" data-is="kart-indir">↓ PNG indir</button></div>
+    <div class="kartim-duzeni"><section>${kartIcerigi(o)}</section><section class="kart-ayarlar"><h3>Kartını düzenle</h3>
+    <button class="dugme ana genis" data-is="foto" data-kim="${o.id}">${o.foto ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle'}</button>
+    <button class="dugme genis" data-is="duzenle" data-kim="${o.id}">Mevkimi düzenle</button>
+    <p class="soluk">Kart puanların, arkadaşlarının değerlendirmeleriyle güncellenir.</p></section></div>`;
+}
+
 // Ekranlar -------------------------------------------------------------------
 
-const FORMA = '<svg viewBox="0 0 44 40" aria-hidden="true"><path d="M14 1c2 4 14 4 16 0l13 7-5 11-5-2v22H11V17l-5 2L1 8z"/></svg>';
+
 const TAC = '<svg class="ikon ikon-tac" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 16L0 5l6 5 6-8 6 8 6-5-2 11H2zm0 2h20v2H2v-2z"/></svg>';
 const CIRKEF = '<svg class="ikon ikon-cirkef" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l3 4c1.2-.5 2.6-.8 4-.8s2.8.3 4 .8l3-4 1 6c.6 1.2 1 2.5 1 4 0 4.4-4 8-9 8s-9-3.6-9-8c0-1.5.4-2.8 1-4l1-6zm4.5 9a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm5 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>';
-const CIZGILER = `<svg viewBox="0 0 100 142" aria-hidden="true"><rect x="3" y="3" width="94" height="136"/>
-  <path d="M3 71h94M28 3v14h44V3M28 139v-14h44v14M42 3V.5h16V3M42 139v2.500h16V139"/><circle cx="50" cy="71" r="13"/></svg>`;
-const SATIR = { K: 8, D: 20, O: 32, F: 43 };
+const CIZGILER = `<svg viewBox="0 0 100 190" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="3" width="94" height="184"/>
+  <path d="M3 95h94M24 3v25h52V3M24 187v-25h52v25M38 3v10h24V3M38 187v-10h24v10M42 3V.5h16V3M42 187v2.5h16V187"/><circle cx="50" cy="95" r="13"/></svg>`;
+const SATIR = { K: 10, D: 21.5, O: 32.5, F: 43 };
 
 function haftaBirincileri(tur) {
   const oylar = (d.oduller ?? []).filter((o) => o.hafta === d.hafta && o.tur === tur);
@@ -184,8 +247,11 @@ function takimCiz(takim, ust, mvpSet, cirkefSet) {
       const p = gorunenPuan(o);
       const rozet = `${mvpSet.has(o.id) ? `<span class="rozet rozet-mvp" title="Maçın oyuncusu">${TAC}</span>` : ''}${cirkefSet.has(o.id) ? `<span class="rozet rozet-cirkef" title="Maçın çirkefi">${CIRKEF}</span>` : ''}`;
       return `<li data-oyuncu="${o.id}" class="${ust ? 'a' : 'b'}${o.id === d.ben?.id ? ' ben' : ''}" style="left:${sol}%;top:${y}%" title="${esc(o.ad)} — ${o.gorev}: ${esc(MEVKI[o.gorev])}">
-        <span class="forma">${rozet}${FORMA}<span>${p == null ? '' : sayi(p, 1)}</span><small class="gorev">${o.gorev}</small></span>
-        <span class="ad">${esc(o.ad)}</span></li>`;
+        <button type="button" class="saha-oyuncusu mini-kart" data-is="kart" data-kim="${o.id}" aria-label="${esc(o.ad)} oyuncu kartı">
+          <span class="mini-portre">${o.foto ? `<img data-foto="${o.id}:${o.foto}" alt="" decoding="async">` : '<svg viewBox="0 0 70 80" aria-hidden="true"><circle cx="35" cy="24" r="15"/><path d="M7 80V66a28 28 0 0 1 56 0v14z"/></svg>'}</span>
+          <span class="mini-puan">${p == null ? '—' : yuzluk(p)}</span>${rozet}
+          <span class="mini-ad">${esc(o.ad)}</span><small class="mini-mevki">${esc(o.gorev)}</small>
+        </button></li>`;
     }).join('');
   }).join('');
 }
@@ -194,9 +260,9 @@ function macEkrani() {
   if (d.hafta === 0) {
     const liste = d.oyuncular.map((o) => ({ ...o, kayit: haftaOrtalamasiKaydi(o.id, 0) }));
     return `<div class="bolum-bas"><h2>Başlangıç kadrosu</h2><span class="soluk">${liste.length} kişi</span></div>
-      <p class="soluk">İlk maçtan önce oyunculara verilen başlangıç puanları burada görünür. 1. hafta maç öncesi takımlar bu puanlara göre kurulur.</p>
+      <p class="soluk">İlk takımlar bu puanlarla kurulacak.</p>
       <div class="bolum"><a class="dugme ana baglanti" href="#puanla">Başlangıç puanı ver</a></div>
-      <ul class="liste bolum">${liste.map((o) => `<li><span class="kim">${esc(o.ad)}<small>${mevkiYazisi(o)}</small></span>
+      <ul class="liste bolum">${liste.map((o) => `<li><span class="kim">${oyuncuBaglantisi(o, mevkiYazisi(o))}</span>
         <span class="ort">${o.kayit ? sayi(Number(o.kayit.puan), 2) : '<small class="soluk" style="font:400 .9375rem \'Sofia Sans\'">Henüz puan yok</small>'}</span></li>`).join('')}</ul>`;
   }
   const b = ben();
@@ -204,13 +270,9 @@ function macEkrani() {
   const kadro = asil();
   const bekle = yedek();
   const macSonrasi = d.asama !== 'hazirlik';
-  const sira = b ? d.gelenler.indexOf(b.id) : -1;
   const kalan = b ? puansizlar().length : 0;
   const ortalamasiz = kadro.filter((o) => o.ort == null).length;
 
-  const durumum = !b || d.asama !== 'hazirlik' ? '' : `<div class="katilim">
-    <p>${sira < 0 ? 'Bu maçın kadrosunda değilsin.' : sira < KADRO ? 'Bu maçın kadrosundasın.' : `${sira - KADRO + 1}. yedeksin.`}</p>
-    <button type="button" class="dugme ${sira < 0 ? 'ana' : ''}" data-is="katil" data-deger="${sira < 0 ? 1 : ''}">${sira < 0 ? 'Geliyorum' : 'Gelemiyorum'}</button></div>`;
   const hatirlat = kalan && puanAcik() ? `<a class="hatirlat" href="#puanla">${kalan} oyuncuya daha puan vermedin</a>` : '';
 
   let saha = '<p class="bos">Takımlar en az 2 kişi gelince burada kurulur.</p>';
@@ -222,34 +284,21 @@ function macEkrani() {
     };
     const ortA = takimOrt(t.a, t.ortA);
     const ortB = takimOrt(t.b, t.ortB);
-    const fark = ortA != null && ortB != null ? Math.abs(ortA - ortB) : null;
-    const not = macSonrasi ? [
-      `Gösterilen puanlar: ${d.hafta}. hafta maç sonrası puanları.`,
-      ortA == null && ortB == null ? 'Bu hafta henüz puan verilmedi.' : `Bu hafta takım ortalamaları arasında ${sayi(fark, 2)} puan var.`,
-      'Takımlar maç öncesi kadroyla korunur.',
-    ].join(' ') : [
-      ortalamasiz === kadro.length
-        ? 'Henüz kimseye puan verilmedi. İlk puanla birlikte ortalamalar görünür ve takımlar denkleşir.'
-        : `Gösterilen puanlar: ${d.hafta === 1 ? 'Başlangıç puanları' : (d.denge_modu === 'onceki' ? `${d.hafta - 1}. hafta puanları` : 'geçmiş genel ortalama')}. Takım ortalamaları arasında ${sayi(fark, 2)} puan var.`,
-      ortalamasiz && ortalamasiz < kadro.length ? `${ortalamasiz} oyuncuya henüz puan verilmedi, onlar grubun ortalaması kadar sayılıyor.` : '',
-      d.sabit_takimlar ? 'Yönetici bu maçın takımlarını elle düzenledi.' : (ortalamasiz === kadro.length ? '' : `Takımlar ${d.denge_modu === 'onceki' ? 'önceki hafta puanına' : 'genel ortalamaya'} göre otomatik güncellenir.`),
-    ].filter(Boolean).join(' ');
+    const not = macSonrasi ? `${d.hafta}. hafta · Maç sonrası puanları` :
+      `${d.sabit_takimlar ? 'Yönetici kadrosu' : 'Otomatik denge'} · ${d.hafta === 1 ? 'Başlangıç puanları' : d.denge_modu === 'onceki' ? 'Önceki hafta' : 'Genel ortalama'}`;
     const ort = (x) => x == null ? '' : sayi(x, 2);
     const dizilis = (x) => x.length === 7 ? '<small class="dizilis">2–3–1</small>' : '';
     const mvpSet = haftaBirincileri('mvp');
     const cirkefSet = haftaBirincileri('cirkef');
-    saha = `<div class="takim-adi a"><span><strong>Yelekliler</strong>${dizilis(t.a)}</span><strong>${ort(ortA)}</strong></div>
+    saha = `<div class="takim-adi a"><span><strong>El Çupakabra</strong>${dizilis(t.a)}</span><strong>${ort(ortA)}</strong></div>
       <ul class="saha">${CIZGILER}${takimCiz(t.a, true, mvpSet, cirkefSet)}${takimCiz(t.b, false, mvpSet, cirkefSet)}</ul>
-      <div class="takim-adi"><span><strong>Yeleksizler</strong>${dizilis(t.b)}</span><strong>${ort(ortB)}</strong></div>
-      <p class="saha-notu">${not}</p>
-      <details class="mevki-aciklama"><summary>Takımlar ve mevkiler nasıl kuruluyor?</summary>
-        <p>Önce takım ortalamaları en denk (en küçük farka en fazla 0,25 puan yakın) olacak şekilde adaylar seçilir. Ardından aynı mevkideki oyuncular (DF, OS, FV) iki takıma eşit dağıtılır; sayı tek kalırsa (ör. 3’e 2 veya 2’ye 1) sayıca az olan tarafa daha yüksek puanlı oyuncu verilir.</p>
-        <p>Kadroda özel kaleci (KL) yoksa kaleci yeri esnek doldurulur; herkes sırayla kaleye geçebileceği için saha içi mevki dengesi bozulmaz. Görsel diziliş 2–3–1’dir ve formanın yanındaki kod o maçtaki saha görevini gösterir.</p></details>`;
+      <div class="takim-adi"><span><strong>Los Gulyabani</strong>${dizilis(t.b)}</span><strong>${ort(ortB)}</strong></div>
+      <p class="saha-notu">${not}</p>`;
   }
 
   const satir = (o, i) => {
     const p = gorunenPuan(o);
-    return `<li><span class="sira">${i + 1}</span><span class="kim">${esc(o.ad)}</span><span class="soluk" title="${o.mevki ? esc(MEVKI[o.mevki]) : ''}">${o.mevki ?? ''}</span>${p == null ? '' : `<strong>${sayi(p, 2)}</strong>`}</li>`;
+    return `<li><span class="sira">${i + 1}</span><span class="kim">${oyuncuBaglantisi(o)}</span><span class="soluk" title="${o.mevki ? esc(MEVKI[o.mevki]) : ''}">${o.mevki ?? ''}</span>${p == null ? '' : `<strong>${sayi(p, 2)}</strong>`}</li>`;
   };
   const yonetim = !d.ben?.yonetici ? '' : `<div class="hafta-yonetim">
     ${d.asama === 'hazirlik' ? `<button class="dugme ana" data-is="kadro">Bu haftanın kadrosunu seç</button>
@@ -266,7 +315,7 @@ function macEkrani() {
       <option value="onceki"${d.denge_modu === 'onceki' ? ' selected' : ''}>Takım hesabı: Önceki hafta puanı</option>
     </select>
     </div>`;
-  return `${yonetim}<div class="mac"><section aria-label="Takımlar">${durumum}${hatirlat}${saha}</section>
+  return `${yonetim ? `<details class="mac-yonetim"><summary>Maç yönetimi</summary>${yonetim}</details>` : ''}<div class="mac"><section aria-label="Takımlar">${hatirlat}${saha}</section>
     <div><section class="bolum"><div class="bolum-bas"><h2>Kadro</h2><span class="soluk">${kadro.length} / ${KADRO} kişi</span></div>
       <ol class="liste">${kadro.map(satir).join('') || '<li class="soluk">Henüz gelen yok.</li>'}</ol></section>
     ${bekle.length ? `<section class="bolum"><div class="bolum-bas"><h2>Yedekler</h2></div><p class="soluk">Kadrodan biri çıkınca sıradaki yedek girer.</p><ol class="liste">${bekle.map(satir).join('')}</ol></section>` : ''}</div></div>`;
@@ -287,31 +336,34 @@ function odulEkrani() {
   }).join('')}</section>`;
 }
 
+const puanSecenekleri = (secili) => `<option value="">—</option>${Array.from({length:19},(_,i)=>1+i*.5).map((v)=>`<option value="${v}"${secili===v?' selected':''}>${puanYazisi(v)}</option>`).join('')}`;
+const taslakOzellik = new Map();
+
 function puanEkrani() {
   const b = ben();
   if (!b) return `<h2>${donemAdi()} değerlendirmesi</h2><p class="bos">Puan vermek için adını seçip giriş yap.</p>
     <button class="dugme ana genis" data-is="kimlik">Adını seç</button>`;
-  if (d.asama === 'hazirlik') return `<h2>${donemAdi()} · Maç bekleniyor</h2><p class="bos">Bu haftanın puanlaması maç bittikten sonra yönetici tarafından açılacak. Yalnızca o maçta oynayanlar birbirini değerlendirebilir.</p>
+  if (d.asama === 'hazirlik') return `<h2>${donemAdi()} · Maç bekleniyor</h2><p class="bos">Maçtan sonra puanlama açılacak.</p>
     ${d.ben?.yonetici ? '<button class="dugme ana" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>' : ''}`;
   const acik = puanAcik();
   const digerleri = puanlanacaklar();
   const verilen = digerleri.length - puansizlar().length;
-  const not = acik ? '1 en düşük, 10 en yüksek (0,5 buçuklu puan verilebilir). Aynı puana yeniden dokununca oyun silinir. Her oyuncunun bu dönemki ortalaması tüm zamanlar ortalamasına bir kez katılır.' :
-    d.asama === 'tamamlandi' || (d.hafta === 0 && !d.baslangic_acik) ? 'Bu dönemin değerlendirmesi tamamlandı. Puanlar korunur ve değiştirilemez.' : 'Bu maçta oynamadığın için puan veremezsin; sonuçları görebilirsin.';
+  const not = acik ? '1–10 arası puanla; istersen kart özelliklerini de seçebilirsin.' :
+    d.asama === 'tamamlandi' || (d.hafta === 0 && !d.baslangic_acik) ? 'Bu dönemin puanlaması kapandı.' : 'Bu maçta oynamadığın için yalnızca sonuçları görebilirsin.';
   const ortalama = (id) => d.ortalamalar.find((p) => p.hafta === d.hafta && p.oyuncu === id);
-  const puanDugmesi = (id, v, p, bucuk = false) =>
-    `<button type="button" data-is="puan" data-kim="${id}" data-deger="${v}" aria-pressed="${p === v}" class="${[bucuk ? 'bucuk' : '', v < p ? 'dolu' : ''].filter(Boolean).join(' ')}">${puanYazisi(v)}</button>`;
   return `<div class="bolum-bas"><h2>${donemAdi()} puanlaması</h2><span class="soluk">${acik ? `${verilen} / ${digerleri.length}` : 'Sonuçlar'}</span></div>
     <p class="soluk">${not} <a href="#oylar">Kim kime puan verdi?</a></p>
     ${odulEkrani()}
     <ul class="puanlar bolum">${(acik ? digerleri : (d.hafta ? asil() : d.oyuncular)).map((o) => {
       const p = o.id in d.puanlarim ? Number(d.puanlarim[o.id]) : null;
+      const oz = taslakOzellik.get(`${d.hafta}:${o.id}`) ?? d.ozelliklerim?.[o.id];
       const sonuc = ortalama(o.id);
-      return `<li><div class="bas">${esc(o.ad)}<span>${sonuc ? `${sayi(Number(sonuc.puan),2)} · ${sonuc.oy} oy` : 'Henüz puan yok'}</span></div>
-        ${acik ? `<div class="cetvel" role="group" aria-label="${esc(o.ad)} için puan">${
-          Array.from({ length: 10 }, (_, i) => puanDugmesi(o.id, i + 1, p)).join('') +
-          Array.from({ length: 9 }, (_, i) => puanDugmesi(o.id, i + 1.5, p, true)).join('')
-        }</div>` : ''}</li>`;
+      return `<li><div class="bas">${oyuncuBaglantisi(o)}<span>${sonuc ? `${sayi(Number(sonuc.puan),2)} · ${sonuc.oy} oy` : 'Henüz puan yok'}</span></div>
+        ${acik ? `<div class="puan-islemleri"><label class="hizli-puan puan-genel"><span>Genel</span><select class="yazi" data-genel-puan="${o.id}" aria-label="${esc(o.ad)} genel puanı">${puanSecenekleri(p)}</select></label>
+          <div class="puan-ozellik-izgara">${OZELLIKLER.map(([k, ad, kisa]) => {
+            const v = oz?.[k] != null ? Number(oz[k]) : null;
+            return `<label class="ozellik-sec" title="${ad}"><span>${kisa}</span><select class="yazi" data-ozellik-puan="${o.id}" data-ozellik-alan="${k}" aria-label="${esc(o.ad)} ${ad}">${puanSecenekleri(v)}</select></label>`;
+          }).join('')}</div></div>` : ''}</li>`;
     }).join('')}</ul>`;
 }
 
@@ -352,31 +404,31 @@ function ligEkrani() {
       ${baslangicVar ? `<option value="0"${ligGorunumu === 0 ? ' selected' : ''}>Başlangıç puanları</option>` : ''}
     </select></div>
     <p class="soluk">${seciliHafta == null
-      ? 'Tüm dönemlerin eşit ağırlıklı genel ortalaması, oynanan dönem sayısı ve toplam ödül oyları.'
-      : `${haftaAdi} puanı ve genel ortalama birlikte gösterilir. Oynamayan veya puan almayan oyuncuya 0 yazılmaz.`}</p>
+      ? 'Tüm zamanlar'
+      : `${haftaAdi} sonuçları`}</p>
     <div class="tablo-kaydir bolum"><table class="lig-tablosu"><thead><tr><th>#</th><th>Oyuncu</th>${seciliHafta == null
       ? '<th>Genel ort.</th><th>Dönem</th><th>MVP</th><th>Çirkef</th>'
       : `<th>${haftaAdi}</th><th>Genel ort.</th><th>MVP</th><th>Çirkef</th>`}</tr></thead><tbody>
       ${satirlar.map((o, i) => {
         const mvp = seciliHafta == null ? o.mvp : o.haftaMvp;
         const cir = seciliHafta == null ? o.cirkef : o.haftaCirkef;
-        return `<tr><td>${i + 1}</td><th scope="row">${mvp && mvp === enMvp ? TAC : ''}${cir && cir === enCirkef ? CIRKEF : ''}${esc(o.ad)}${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th>${seciliHafta == null
+        return `<tr><td>${i + 1}</td><th scope="row">${mvp && mvp === enMvp ? TAC : ''}${cir && cir === enCirkef ? CIRKEF : ''}${oyuncuBaglantisi(o)}${o.aktif ? '' : '<small class="soluk"> · Silindi</small>'}</th>${seciliHafta == null
           ? `<td><strong>${o.genel == null ? '—' : sayi(o.genel, 2)}</strong></td><td>${o.puanlar.length}</td>`
           : `<td><strong>${o.haftaPuan == null ? '—' : sayi(o.haftaPuan, 2)}</strong></td><td>${o.genel == null ? '—' : sayi(o.genel, 2)}</td>`}<td>${mvp}</td><td>${cir}</td></tr>`;
       }).join('')}</tbody></table></div>
-    <section class="bolum"><h2>${CIRKEF}${seciliHafta == null ? 'En çok çirkef oyu alanlar' : `${haftaAdi} · Çirkef oyları`}</h2><p class="soluk">${seciliHafta == null ? 'Bütün haftalardaki çirkef oylarının toplamı.' : 'Bu haftadaki çirkef oyları.'}</p><ol class="liste">${cirkef.map((o, i) => `<li><span class="sira">${i + 1}</span><span class="kim">${i === 0 ? CIRKEF : ''}${esc(o.ad)}</span><strong>${o.c} oy</strong></li>`).join('') || '<li class="soluk">Henüz çirkef oyu yok.</li>'}</ol></section>`;
+    <section class="bolum"><h2>${CIRKEF}${seciliHafta == null ? 'En çok çirkef oyu alanlar' : `${haftaAdi} · Çirkef oyları`}</h2><p class="soluk">${seciliHafta == null ? 'Bütün haftalardaki çirkef oylarının toplamı.' : 'Bu haftadaki çirkef oyları.'}</p><ol class="liste">${cirkef.map((o, i) => `<li><span class="sira">${i + 1}</span><span class="kim">${i === 0 ? CIRKEF : ''}${oyuncuBaglantisi(o)}</span><strong>${o.c} oy</strong></li>`).join('') || '<li class="soluk">Henüz çirkef oyu yok.</li>'}</ol></section>`;
 }
 
 function oyuncuEkrani() {
   const y = d.ben?.yonetici;
   const l = d.oyuncular;
   const genel = new Map(ligTablosu(d).map((o) => [o.id,o.genel]));
-  return `<div class="bolum-bas"><h2>Geniş kadro</h2><span class="soluk">${l.length} kişi</span></div><p class="soluk">Gösterilen puan: tüm zamanlar ortalaması.</p>
-    <ul class="liste">${l.map((o) => `<li><span class="kim">${esc(o.ad)}<small>${mevkiYazisi(o)}</small></span>
+  return `<div class="bolum-bas"><h2>Geniş kadro</h2><span class="soluk">${l.length} kişi</span></div>
+    <ul class="liste">${l.map((o) => `<li><span class="kim">${oyuncuBaglantisi(o, mevkiYazisi(o))}</span>
       <span class="ort">${genel.get(o.id) == null ? `<small class="soluk" style="font:400 .9375rem 'Sofia Sans'">Henüz puan yok</small>` : sayi(genel.get(o.id), 2)}</span>
       ${y || o.id === d.ben?.id ? `<button type="button" class="dugme" data-is="duzenle" data-kim="${o.id}" aria-label="${esc(o.ad)}: düzenle">Düzenle</button>` : ''}</li>`).join('')}</ul>
     ${y ? '<button type="button" class="dugme genis bolum" data-is="ekle">Oyuncu ekle</button>' : ''}
-    ${y && d.arsiv.length ? `<details class="bolum"><summary>Silinen oyuncular (${d.arsiv.length})</summary><ul class="liste">${d.arsiv.map((o) => `<li><span class="kim">${esc(o.ad)}</span><button class="dugme" data-is="geri-al" data-kim="${o.id}">Geri ekle</button></li>`).join('')}</ul></details>` : ''}`;
+    ${y && d.arsiv.length ? `<details class="bolum"><summary>Silinen oyuncular (${d.arsiv.length})</summary><ul class="liste">${d.arsiv.map((o) => `<li><span class="kim">${oyuncuBaglantisi(o)}</span><button class="dugme" data-is="geri-al" data-kim="${o.id}">Geri ekle</button></li>`).join('')}</ul></details>` : ''}`;
 }
 
 const oyFiltresi = { veren: '', alan: '' };
@@ -396,7 +448,7 @@ function oyEkrani() {
   const y = d.ben?.yonetici;
   const verenler = [...new Set(tumu.map((o) => o.veren))].map((id) => oyuncu(id)).filter(Boolean);
   return `<div class="bolum-bas"><h2>${donemAdi()} · Verilen puanlar</h2><span class="soluk" aria-live="polite">${oylar.length} / ${tumu.length} oy</span></div>
-    <p class="soluk">Giriş yapan oyuncular, verilen puanları isimleriyle görebilir.</p>
+
     <div class="puan-verenler">
       <p class="soluk">Puan verenler (${verenler.length} kişi):</p>
       <div class="veren-listesi">${verenler.length ? verenler.map((o) => `<span class="veren-etiket">${esc(o.ad)}</span>`).join('') : '<span class="soluk">Henüz kimse puan vermedi.</span>'}</div>
@@ -433,7 +485,7 @@ function yonetimEkrani() {
     <section class="bolum"><div class="bolum-bas"><h3>Oyuncular, PIN ve yetkiler</h3><button type="button" class="dugme ana" data-is="ekle">Oyuncu ekle</button></div>
       <ul class="liste">${d.oyuncular.map((o) => `<li><span class="kim">${esc(o.ad)}${o.yonetici ? ' <small class="admin-etiket">ADMIN</small>' : ''}<small>${o.kayitli ? 'PIN tanımlı' : 'PIN yok'}</small></span>
         <button type="button" class="dugme" data-is="duzenle" data-kim="${o.id}">Düzenle / PIN / Yetki</button></li>`).join('')}</ul>
-      ${d.arsiv.length ? `<details class="bolum"><summary>Silinen oyuncular (${d.arsiv.length})</summary><ul class="liste">${d.arsiv.map((o) => `<li><span class="kim">${esc(o.ad)}</span><button class="dugme" data-is="geri-al" data-kim="${o.id}">Geri ekle</button></li>`).join('')}</ul></details>` : ''}
+      ${d.arsiv.length ? `<details class="bolum"><summary>Silinen oyuncular (${d.arsiv.length})</summary><ul class="liste">${d.arsiv.map((o) => `<li><span class="kim">${oyuncuBaglantisi(o)}</span><button class="dugme" data-is="geri-al" data-kim="${o.id}">Geri ekle</button></li>`).join('')}</ul></details>` : ''}
     </section>
     <section class="bolum"><h3>Puanlar ve veritabanı</h3>
       <div class="hafta-yonetim">
@@ -445,9 +497,10 @@ function yonetimEkrani() {
     </section>`;
 }
 
-const EKRANLAR = { mac: macEkrani, puanla: puanEkrani, oyuncular: oyuncuEkrani, oylar: oyEkrani, lig: ligEkrani, yonetim: yonetimEkrani };
+const EKRANLAR = { kartim: kartimEkrani, mac: macEkrani, puanla: puanEkrani, oyuncular: oyuncuEkrani, oylar: oyEkrani, lig: ligEkrani, yonetim: yonetimEkrani };
 const sekme = () => (Object.hasOwn(EKRANLAR, location.hash.slice(1)) ? location.hash.slice(1) : 'mac');
 
+let oncekiSekme;
 function ciz() {
   if (!d) return;
   const s = sekme();
@@ -455,6 +508,7 @@ function ciz() {
     if (a.hash === `#${s}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   $('#tarih').textContent = `${donemAdi()} · ${tarihYazisi()}`;
+  $('#hafta-kontrol').hidden = ['kartim','oyuncular','lig'].includes(s);
   $('#hafta-kontrol').innerHTML = haftaKontrolu();
   $('#kimlik').hidden = false;
   $('#kimlik').textContent = ben()?.ad ?? 'Adını seç';
@@ -470,6 +524,13 @@ function ciz() {
   const eski = new Map([...document.querySelectorAll('.saha li')].map((e) => [e.dataset.oyuncu, [e.style.left, e.style.top]]));
 
   $('#icerik').innerHTML = EKRANLAR[s]();
+  fotograflariYukle();
+  kartlariOlceklendir();
+  if (oncekiSekme !== s && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('#icerik').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
+  oncekiSekme = s;
+  requestAnimationFrame(sekmeIsaretiniTasi);
 
   if (odak) $('#icerik').querySelector(odak)?.focus({ preventScroll: true });
   else if (odakId) document.getElementById(odakId)?.focus({ preventScroll: true });
@@ -481,6 +542,13 @@ function ciz() {
     for (const [e, sol, ust] of oynayan) [e.style.left, e.style.top] = [sol, ust];
   }
 }
+
+function sekmeIsaretiniTasi() {
+  const a = document.querySelector('.sekmeler a[aria-current]');
+  const isaret = $('.sekme-isaret');
+  if (a) { isaret.style.width = `${a.offsetWidth}px`; isaret.style.transform = `translateX(${a.offsetLeft}px)`; }
+}
+addEventListener('resize', sekmeIsaretiniTasi);
 
 // Pencereler -----------------------------------------------------------------
 
@@ -497,11 +565,71 @@ function ac(html, gonder) {
     if (dugme) dugme.disabled = false;
   };
   if (!pencere.open) pencere.showModal();
+  fotograflariYukle();
+  kartlariOlceklendir();
 }
 function pencereHatasi(m) { const h = pencere.querySelector('.hata'); h.textContent = m; h.hidden = false; }
 pencere.addEventListener('click', (e) => { if (e.target === pencere) pencere.close(); });
 
 const VAZGEC = '<button type="button" class="dugme" data-is="kapat">Vazgeç</button>';
+
+function kartPenceresi(o) {
+  ac(`<div class="pencere-bas"><h2>Oyuncu kartı</h2><button type="button" class="ikon-dugme" data-is="kapat" aria-label="Kapat">×</button></div>
+    ${kartIcerigi(o)}${o.id === d.ben?.id ? '<button type="button" class="dugme ana genis" data-is="kart-indir">↓ Kartımı indir</button>' : ''}${d.ben && (d.ben.yonetici || o.id === d.ben.id) && o.aktif ? `<div class="kart-eylemler"><button type="button" class="dugme ana" data-is="foto" data-kim="${o.id}">${o.foto ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle'}</button><button type="button" class="dugme" data-is="duzenle" data-kim="${o.id}">Düzenle</button></div>` : ''}`, async () => {});
+}
+function ozellikPenceresi(o) {
+  if (!puanAcik() || o.id === d.ben?.id) return;
+  const hafta = d.hafta;
+  const eski = d.ozelliklerim?.[o.id];
+  ac(`<div class="pencere-bas"><h2>${esc(o.ad)}</h2><button type="button" class="ikon-dugme" data-is="kapat" aria-label="Kapat">×</button></div>
+    <p class="soluk">Hız, şut, pas, dribbling, defans ve fizik · 1–10</p>
+    <div class="ozellik-formu">${OZELLIKLER.map(([k, ad]) => `<label for="oz-${k}"><span>${ad}</span><output for="oz-${k}">${puanYazisi(eski?.[k] ?? d.puanlarim[o.id] ?? 5)}</output><input id="oz-${k}" name="${k}" type="range" min="1" max="10" step="0.5" value="${eski?.[k] ?? d.puanlarim[o.id] ?? 5}"></label>`).join('')}</div>
+    <div class="ozellik-genel"><span>Genel puan</span><strong id="ozellik-genel"></strong></div>
+    <div class="pencere-alt">${VAZGEC}<button class="dugme ana">Puanları kaydet</button></div>`, async (v) => {
+      const ozellikler = Object.fromEntries(OZELLIKLER.map(([k]) => [k, Number(v.get(k))]));
+      await degistir('oyuncu_ozellik_ver', { p_hafta: hafta, p_alan: o.id, p_ozellikler: ozellikler });
+      pencere.close();
+    });
+  const guncelle = () => {
+    const v = {};
+    for (const [k] of OZELLIKLER) {
+      const e = pencere.querySelector(`[name="${k}"]`);
+      v[k] = Number(e.value);
+      e.previousElementSibling.textContent = puanYazisi(v[k]);
+      e.style.setProperty('--ilerleme', `${(v[k]-1)/9*100}%`);
+    }
+    $('#ozellik-genel').textContent = `${puanYazisi(ozellikGeneli(v))} / 10`;
+  };
+  pencere.querySelector('.ozellik-formu').oninput = guncelle;
+  guncelle();
+}
+function fotoPenceresi(o) {
+  let yeni;
+  ac(`<div class="pencere-bas"><h2>${esc(o.ad)} · Fotoğraf</h2><button type="button" class="ikon-dugme" data-is="kapat" aria-label="Kapat">×</button></div>
+    <div class="foto-onizleme">${o.foto ? `<img data-foto="${o.id}:${o.foto}" alt="${esc(o.ad)}">` : '<span>Fotoğraf seç</span>'}</div>
+    <label class="foto-sec dugme genis" for="foto-dosya">Galeriden seç<input id="foto-dosya" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <p class="soluk">Yüzünün net göründüğü bir portre seç.</p>
+    <div class="pencere-alt">${VAZGEC}<button class="dugme ana" value="kaydet" disabled>Kaydet</button></div>
+    ${o.foto ? '<button class="dugme genis" value="kaldir" formnovalidate>Fotoğrafı kaldır</button>' : ''}`, async (v, is) => {
+      if (is !== 'kaldir' && !yeni) throw new Error('Önce bir fotoğraf seç.');
+      await degistir('oyuncu_foto_kaydet', { p_oyuncu: o.id, p_veri: is === 'kaldir' ? null : yeni });
+      kartPenceresi(oyuncu(o.id));
+    });
+  $('#foto-dosya').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const kaydet = pencere.querySelector('[value="kaydet"]');
+    kaydet.disabled = true; yeni = undefined;
+    try {
+      const veri = await fotografHazirla(f);
+      // Dosya işlenirken pencere kapatılmış/değiştirilmiş olabilir.
+      if (!pencere.contains(kaydet)) return;
+      yeni = veri;
+      pencere.querySelector('.foto-onizleme').innerHTML = `<img src="${veri}" alt="Yeni fotoğraf">`;
+      kaydet.disabled = false;
+      pencere.querySelector('.hata').hidden = true;
+    } catch(h) { if (pencere.contains(kaydet)) pencereHatasi(h.message); }
+  };
+}
 
 function girisPenceresi() {
   ac(`<h2>Sen kimsin?</h2>
@@ -531,6 +659,7 @@ function duzenlePenceresi(o) {
     `<label><input type="${tur}" name="${ad}" value="${m}"${secili(m) ? ' checked' : ''}><span><b>${m}</b>${MEVKI[m]}</span></label>`).join('');
   ac(`<h2>${kendim ? 'Hangi mevkide oynarsın?' : esc(o.ad)}</h2>
     ${y ? `<div><label class="alan" for="ad">Ad</label><input class="yazi" id="ad" name="ad" value="${esc(o.ad)}" minlength="2" maxlength="24" required autocomplete="off"></div>` : ''}
+    <button type="button" class="dugme genis" data-is="foto" data-kim="${o.id}">${o.foto ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle'}</button>
     <fieldset><legend>Asıl mevki</legend><div class="secenekler mevki-secimi">${secenek('radio', 'mevki', (m) => o.mevki === m)}</div></fieldset>
     <fieldset><legend>Gerekirse oynayabileceği</legend>
       <div class="secenekler mevki-secimi">${secenek('checkbox', 'yan', (m) => o.yan.includes(m))}</div></fieldset>
@@ -632,10 +761,10 @@ function takimDuzenlePenceresi() {
     const a = kadro.filter((o) => aIds.has(o.id));
     const b = kadro.filter((o) => !aIds.has(o.id));
     for (const c of pencere.querySelectorAll('[name=a]')) {
-      c.parentElement.querySelector('.takim-etiket').textContent = c.checked ? 'Yelekliler' : 'Yeleksizler';
+      c.parentElement.querySelector('.takim-etiket').textContent = c.checked ? 'El Çupakabra' : 'Los Gulyabani';
     }
     const gecerli = a.length > 0 && b.length > 0 && Math.abs(a.length - b.length) <= 1;
-    $('#takim-ozet').textContent = `Yelekliler: ${a.length} · Yeleksizler: ${b.length}` + (gecerli ? '' : ' (kişi sayıları dengeli olmalı)');
+    $('#takim-ozet').textContent = `El Çupakabra: ${a.length} · Los Gulyabani: ${b.length}` + (gecerli ? '' : ' (kişi sayıları dengeli olmalı)');
     pencere.querySelector('button.ana').disabled = !gecerli;
   };
   pencere.firstChild.onchange = say;
@@ -726,6 +855,7 @@ function kimlikPenceresi() {
   const b = ben();
   if (!b) return girisPenceresi();
   ac(`<h2>${esc(b.ad)}</h2><p class="soluk">${mevkiYazisi(b)}</p>
+    <button type="button" class="dugme genis" data-is="kart" data-kim="${b.id}">Oyuncu kartım</button>
     <button type="button" class="dugme ana genis" data-is="duzenle" data-kim="${b.id}">Mevkimi değiştir</button>
     <div class="pencere-alt">${VAZGEC}<button class="dugme" style="flex:1">Bu telefondan çıkış yap</button></div>`,
   async () => {
@@ -740,6 +870,22 @@ function kimlikPenceresi() {
 
 const ISLER = {
   kimlik: kimlikPenceresi,
+  'kart-indir': async (e) => {
+    const o = ben(); if (!o) return girisPenceresi();
+    e.disabled = true;
+    const yazi = e.textContent; e.textContent = 'Hazırlanıyor…';
+    try {
+      let foto;
+      if (o.foto) {
+        const k = `${o.id}:${o.foto}`;
+        foto = fotoOnbellek.get(k) ?? await cagir('oyuncu_foto_al', { p_oyuncu: o.id });
+      }
+      await kartIndir(o, kartOzellikleri(o.id), kartGeneli(o.id), foto);
+    } finally { e.disabled = false; e.textContent = yazi; }
+  },
+  kart: (e) => kartPenceresi(oyuncu(Number(e.dataset.kim))),
+  ozellik: (e) => ozellikPenceresi(oyuncu(Number(e.dataset.kim))),
+  foto: (e) => fotoPenceresi(oyuncu(Number(e.dataset.kim))),
   kapat: () => pencere.close(),
   ekle: eklePenceresi,
   duzenle: (e) => duzenlePenceresi(oyuncu(Number(e.dataset.kim))),
@@ -754,15 +900,7 @@ const ISLER = {
   gorunurluk: gorunurlukPenceresi,
   sifirla: sifirlaPenceresi,
   'geri-al': (e) => { const o=oyuncu(Number(e.dataset.kim)); return degistir('oyuncu_kaydet', {p_oyuncu:o.id,p_ad:o.ad,p_aktif:true}); },
-  puan: (e) => {
-    const kim = Number(e.dataset.kim);
-    const p = Number(e.dataset.deger);
-    const yeni = Number(d.puanlarim[kim]) === p ? null : p;
-    d = { ...d, puanlarim: { ...d.puanlarim } };
-    if (yeni) d.puanlarim[kim] = yeni; else delete d.puanlarim[kim];
-    ciz();
-    return degistir('hafta_puan_ver', { p_hafta: d.hafta, p_alan: kim, p_puan: yeni });
-  },
+
 };
 
 document.addEventListener('click', async (e) => {
@@ -779,6 +917,30 @@ document.addEventListener('click', async (e) => {
 
 document.addEventListener('change', async (e) => {
   try {
+    if (e.target.dataset.genelPuan) {
+      e.target.disabled = true;
+      await degistir('hafta_puan_ver', { p_hafta: d.hafta, p_alan: Number(e.target.dataset.genelPuan), p_puan: e.target.value ? Number(e.target.value) : null });
+      return;
+    }
+    if (e.target.dataset.ozellikPuan) {
+      const id = Number(e.target.dataset.ozellikPuan);
+      const secimler = [...document.querySelectorAll(`[data-ozellik-puan="${id}"]`)];
+      const ozellikler = {};
+      let dolu = 0;
+      for (const s of secimler) {
+        if (s.value) { ozellikler[s.dataset.ozellikAlan] = Number(s.value); dolu++; }
+      }
+      const anahtar = `${d.hafta}:${id}`;
+      if (dolu < OZELLIKLER.length) {
+        if (dolu > 0) taslakOzellik.set(anahtar, ozellikler);
+        else taslakOzellik.delete(anahtar);
+        return;
+      }
+      secimler.forEach((s) => { s.disabled = true; });
+      taslakOzellik.delete(anahtar);
+      await degistir('oyuncu_ozellik_ver', { p_hafta: d.hafta, p_alan: id, p_ozellikler: ozellikler });
+      return;
+    }
     if (e.target.id === 'lig-gorunum') {
       ligGorunumu = e.target.value === 'genel' ? 'genel' : Number(e.target.value);
       ciz();
@@ -814,7 +976,7 @@ document.addEventListener('visibilitychange', yenile);
 if (ADRES && ANAHTAR) {
   if (ORNEK) {
     $('#ornek').hidden = false;
-    $('#ornek').textContent = 'Örnek kadro ve puanlar gösteriliyor. Bu moddaki değişiklikler sunucu kapanınca silinir.';
+    $('#ornek').textContent = 'Önizleme · Örnek veriler';
   }
   yenile();
   setInterval(yenile, YENILEME);

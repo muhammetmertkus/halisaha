@@ -10,13 +10,13 @@
 <meta name="description" content="Cuma gecesi maçının kadrosu, oyuncu puanları ve denk takımları.">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preload" href="yazitipi/sofia-sans-extra-condensed-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="stil.css?v=0.16">
-<script type="module" src="uygulama.js?v=0.16"></script>
+<link rel="stylesheet" href="stil.css?v=0.17">
+<script type="module" src="uygulama.js?v=0.17"></script>
 </head>
 <body>
 <header class="ust">
   <div>
-    <h1>Ekspres Halısaha <small class="surum">v0.16</small> <small id="rol-etiketi" class="surum admin-etiket" hidden>admin</small> <a href="#yonetim" id="ust-yonetim" class="dugme ust-yonetim" hidden>Yönetim</a></h1>
+    <h1>Ekspres Halısaha <small id="rol-etiketi" class="surum admin-etiket" hidden>admin</small> <a href="#yonetim" id="ust-yonetim" class="dugme ust-yonetim" hidden>Yönetim</a></h1>
     <p id="tarih"></p>
   </div>
   <button type="button" id="kimlik" class="dugme" data-is="kimlik" hidden></button>
@@ -26,12 +26,13 @@
 <div id="hafta-kontrol"></div>
 <main id="icerik"><p class="bos">Kadro yükleniyor.</p></main>
 <nav class="sekmeler" aria-label="Bölümler">
-  <a href="#mac">Maç</a>
-  <a href="#puanla">Puanla</a>
-  <a href="#oyuncular">Kadro</a>
-  <a href="#oylar">Puanlar</a>
-  <a href="#lig">Lig</a>
-  <a href="#yonetim" id="sekme-yonetim" hidden>Yönetim</a>
+  <span class="sekme-isaret" aria-hidden="true"></span>
+  <a href="#mac"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="3"/></svg><span>Maç</span></a>
+  <a href="#puanla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Puanla</span></a>
+  <a href="#oyuncular"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5"/></svg><span>Kadro</span></a>
+  <a href="#lig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v5a4 4 0 0 1-8 0zM8 5H4v2a4 4 0 0 0 4 4M16 5h4v2a4 4 0 0 1-4 4M12 12v7M8 21h8M9 19h6"/></svg><span>Lig</span></a>
+  <a href="#kartim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v11l-8 6-8-6V5z"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/></svg><span>Kartım</span></a>
+  <a href="#yonetim" id="sekme-yonetim" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7zM9 12l2 2 4-4"/></svg><span>Yönetim</span></a>
 </nav>
 <dialog id="pencere"></dialog>
 <noscript>Bu sayfanın çalışması için JavaScript açık olmalı.</noscript>

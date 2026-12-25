@@ -47,7 +47,7 @@ Ortak veri için Supabase bağlantısı ve statik bir web yayını gerekir. Supa
 2. Aynı düzenleyicide `select public.yonetici_yap('mert', 'SECTIGIN_PIN');` komutunu, `SECTIGIN_PIN` yerine kendine ait dört rakamlı bir PIN yazarak çalıştır. Yerel denemedeki PIN'i kullanmak zorunda değilsin.
    Oyuncuların PIN'lerini yönetici hesabından **Oyuncular → Düzenle → PIN belirle** ile ata. Yeni oyuncu eklerken ad ve PIN birlikte istenir.
 3. `ayar.js` içindeki `ADRES` değerini proje adresi, `ANAHTAR` değerini herkese açık publishable/anon API anahtarı ile doldur. Secret/service role anahtarını kullanma. `ORNEK` değeri `false` kalır.
-4. Yalnızca `index.html`, `uygulama.js`, `takim.js`, `mevkiler.js`, `ayar.js`, `stil.css`, `simge.svg` ve `yazitipi/` klasörünü statik sunucuya yükle.
+4. `npm run build` (veya `node scripts/yayin-hazirla.mjs`) ile üretilen `dist/` klasörünü statik sunucuya yükle.
 
 Yerel `.veri/` klasörü kendiliğinden Supabase'e aktarılmaz. SQL kurulumu ilk 14 oyuncuyu ve o haftanın katılımını oluşturur; sonraki haftalarda oyuncular yeniden “Geliyorum” der. Maç tarihi İstanbul saatine göre cumartesi 01.00'de sonraki haftaya geçer.
 
@@ -64,3 +64,17 @@ Yerel `.veri/` klasörü kendiliğinden Supabase'e aktarılmaz. SQL kurulumu ilk
 Birden fazla oyuncu aynı asıl mevkiyi seçebilir. Beş oyuncunun defans tercihi olması geçerlidir. Takım kurarken önce puan farkı en aza indirilir; en küçük farka 0,10 puan yakın adaylardan mevki uygunluğu en iyi olan seçilir. Asıl mevki öncelikli, yan mevki ikinci tercihtir.
 
 Oyuncular yalnızca KL: Kaleci, DF: Defans, OS: Orta saha ve FV: Forvet seçer. Yedi kişilik takımların varsayılan dizilişi 2–3–1'dir: 1 kaleci, 2 defans, 3 orta saha, 1 forvet. Eksik kadrolar oyuncu sayısına göre dağıtılır. Eski ayrıntılı mevki kayıtları bu dört gruba dönüştürülür. Saha üzerinde görünen kod o maçta atanan görevidir; oyuncunun asıl tercihini değiştirmez.
+
+## Oyuncu kartları (v0.17)
+
+**Kartım** bölümünde herkes kendi kartını görür. Kadro, lig ve sahadaki oyuncu adına dokunarak kartı açabilirsin. Sol üstteki genel puan mevcut maç ortalamasının 10 katıdır (8,5 → 85, 10 → 100). Henüz puan verilmeyen alanlarda `—` görünür.
+
+**Puanla → Kartı puanla** ile Hız, Şut, Pas, Dribbling, Defans ve Fizik için 1–10 arası, 0,5 adımlarla oy verilir. Altı özelliğin ortalaması en yakın 0,5 puana yuvarlanarak o maçın genel oyu olarak kaydedilir. Kart özellikleri önce her dönemde, sonra dönemler arasında eşit ağırlıkla hesaplanır ve 100 üzerinden gösterilir. Eski genel oylar korunur; geçmiş özellikler tahmin edilmez. Genel oyu hızlı seçimden değiştirmek o kişiye o dönem verdiğin özellik oyunu kaldırır. Oy silme ve sıfırlama işlemleri özellikleri de kaldırır.
+
+Fotoğrafı oyuncunun kendisi veya yönetici ekleyebilir, değiştirebilir ve kaldırabilir. JPG, PNG ve WebP kabul edilir; telefon fotoğrafı cihazda en fazla 640 piksel ve 220 KB veri adresine küçültülür. Fotoğraflar mevcut PIN oturumuyla, doğrudan tablo erişimi kapalı olarak veritabanında saklanır; ek Storage veya Supabase Auth kurulumu gerekmez. Fotoğraf yalnızca gerektiğinde indirilir, sürümüne göre bellekte tutulur; 15 saniyelik durum yenilemelerinde tekrar gönderilmez. Kadro herkese açık olduğu için kart fotoğrafları da herkese açıktır.
+
+Mevcut v0.16 kurulumunu yükseltirken Supabase SQL düzenleyicisinde **`guncelleme-v017.sql`** dosyasını çalıştır. Yeni kurulumda yalnızca güncel `kurulum.sql` yeterlidir. Yükseltme dosyası oyuncuları, PINleri, oturumları ve puanları değiştirmez; tekrar çalıştırılabilir.
+
+Gönderilen Mert, Mahir, Berat ve Volkan portrelerinin web için küçültülmüş kopyaları `fotograflar/` içindedir. Yerel sunucu bunları henüz fotoğraf kaydı bulunmayan ilgili oyunculara başlangıç fotoğrafı olarak ekler. Mevcut fotoğrafı veya kullanıcı tarafından kaldırılmış fotoğrafı tekrar eklemez. Canlı fotoğraflar **Kartım → Fotoğraf ekle** ya da yöneticinin oyuncu kartındaki aynı düğmesi ile değiştirilebilir.
+
+**Kartım → PNG indir** kartı 1020 × 1590 piksel, şeffaf arka planlı PNG olarak telefona veya bilgisayara indirir. Portre, baş kısmı korunarak kartın üst alanına oranlı yerleşir; indirme işlemi cihazda gerçekleşir. Fotoğrafsız kartlarda siluet kullanılır. Saha kadrosu, El Çupakabra ve Los Gulyabani takımlarını altın ve buz mavisi çerçeveli mini kartlarla gösterir. Katılım durum mesajı ve kişisel katılım düğmesi kaldırılmıştır; maç kadrosunu yönetici seçer.
