@@ -24,9 +24,9 @@ function dizilis(n) {
 function mevkiCezasi(oyuncu, m, kaleciVar) {
   if (!oyuncu.mevki) return m === 'K' ? 0.6 : 0.5;
   if (mevkiGrubu(oyuncu.mevki) === m) return 0;
-  if (oyuncu.yan.some((yan) => mevkiGrubu(yan) === m)) return m === 'K' && !kaleciVar ? 0.2 : 0.3;
+  if (oyuncu.yan.some((yan) => mevkiGrubu(yan) === m)) return m === 'K' && !kaleciVar ? 0.2 : 0.6;
   if (m === 'K') return kaleciVar ? 2.5 : 0.4;
-  return mevkiGrubu(oyuncu.mevki) === 'K' ? 3 : 1.5;
+  return mevkiGrubu(oyuncu.mevki) === 'K' ? 3 : 1.8;
 }
 
 // İki takım arasında asıl mevki (DF/OS/FV) sayı ve kalite dengesini ölçer.
