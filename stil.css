@@ -396,24 +396,53 @@ body:has(dialog[open]) { overflow:hidden; }
 
 /* Altın işlemeli kart ve takım renkli saha portreleri */
 .kart-indir { font-size:.85rem; flex:none; padding-inline:.8rem; }
-.saha { aspect-ratio:100/196; background:radial-gradient(ellipse at center,#3b7f4f33,transparent 70%),repeating-linear-gradient(#195b3e 0 10%,#175338 10% 20%); }
-.saha li { width:clamp(3.1rem,15.5vw,4.4rem); }
-.saha-oyuncusu.mini-kart { --takim:#ffba63; --takim-gece:#66351b; position:relative; width:100%; height:clamp(3.65rem,17.5vw,4.45rem); padding:0; display:block; border:1px solid var(--takim); border-radius:.55rem .55rem .75rem .75rem; overflow:visible; background:linear-gradient(145deg,var(--takim-gece),#0b1d24); box-shadow:0 3px 9px #001c1baa,inset 0 0 0 2px #ffffff15; color:#fff4db; transition:transform .18s,box-shadow .18s; }
+.saha {
+  aspect-ratio:100/212; isolation:isolate; border:1px solid #72c69b55; border-radius:1.25rem;
+  background:
+    radial-gradient(ellipse at 50% 0%,#66e9b11c,transparent 48%),
+    radial-gradient(ellipse at 50% 100%,#48bde41a,transparent 48%),
+    repeating-linear-gradient(90deg,#e7ffe903 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(#143d30 0 10%,#103528 10% 20%);
+  box-shadow:0 16px 48px #0005,inset 0 0 60px #020f13a6,inset 0 0 0 5px #061b1844;
+}
+.saha::after { content:''; position:absolute; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at center,transparent 35%,#04181277); }
+.saha > .saha-cizgileri { z-index:0; stroke:#bce6d33b; stroke-width:.45; }
+.saha > .saha-baglantilari { z-index:1; overflow:visible; pointer-events:none; stroke:none; }
+.saha-kadro { position:absolute; inset:0; z-index:2; }
+.uyum-2 { --uyum:#61f5b0; }
+.uyum-1 { --uyum:#ffb552; }
+.uyum-0 { --uyum:#ff657c; }
+.uyum-belirsiz { --uyum:#91bac0; }
+.saha-bagi { stroke:var(--uyum); fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.bag-hale { stroke-width:1.8; opacity:.13; filter:blur(.65px); }
+.bag-kablo { stroke-width:.33; opacity:.68; filter:drop-shadow(0 0 .65px var(--uyum)); }
+.bag-akim { stroke:#f1fff7; stroke-width:.46; stroke-dasharray:1.2 14; opacity:.8; filter:drop-shadow(0 0 .5px var(--uyum)); }
+.saha li { width:clamp(3.25rem,16vw,4.8rem); }
+.saha li::before { content:''; position:absolute; inset:12% -24% -22%; border-radius:50%; background:radial-gradient(ellipse,var(--uyum),transparent 68%); opacity:.23; filter:blur(8px); pointer-events:none; }
+.saha-oyuncusu.mini-kart { --takim:#ffcd85; --takim-gece:#50351f; position:relative; width:100%; height:clamp(4.2rem,20vw,5.6rem); padding:0; display:block; border:1px solid var(--takim); border-radius:.65rem .65rem .85rem .85rem; overflow:visible; background:linear-gradient(145deg,var(--takim-gece),#0b1d24); box-shadow:0 5px 14px #001210cc,inset 0 0 0 2px #ffffff15,0 0 12px color-mix(in srgb,var(--uyum) 16%,transparent); color:#fff4db; transition:transform .18s,box-shadow .18s; }
 .b .saha-oyuncusu.mini-kart { --takim:#77e3f4; --takim-gece:#155366; color:#e5fcff; }
 .saha-oyuncusu.mini-kart:hover { transform:translateY(-2px); box-shadow:0 5px 14px #001c1baa,0 0 12px color-mix(in srgb,var(--takim) 35%,transparent); }
-.mini-portre { position:absolute; inset:2px 2px 11px; overflow:hidden; border-radius:.4rem; background:linear-gradient(145deg,var(--takim-gece),#152f36); }
+.mini-portre { position:absolute; inset:2px 2px 18px; overflow:hidden; border-radius:.5rem; background:linear-gradient(145deg,var(--takim-gece),#152f36); }
 .mini-portre img { width:100%; height:100%; object-fit:cover; object-position:center 15%; }
 .mini-portre > svg { width:100%; height:100%; fill:var(--takim); opacity:.55; }
 .mini-portre::after { content:''; position:absolute; inset:45% 0 0; background:linear-gradient(transparent,#07191def 90%); }
 .mini-puan { position:absolute; left:-.25rem; top:-.2rem; display:grid; place-items:center; min-width:1.3rem; height:1.25rem; padding:0 .15rem; border:1px solid var(--takim); border-radius:.35rem; background:var(--takim-gece); color:var(--takim); font:800 1rem/1 var(--forma); }
-.mini-ad { position:absolute; bottom:11px; left:2px; right:2px; text-align:center; font-size:clamp(.65rem,2.8vw,.8rem); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 4px #000; line-height:1.2; }
-.mini-mevki { position:absolute; bottom:1px; left:0; right:0; font-size:.5rem; line-height:1; color:var(--takim); letter-spacing:.08em; }
+.mini-ad { position:absolute; bottom:24px; left:3px; right:3px; text-align:center; font-size:clamp(.72rem,2.8vw,.87rem); font-weight:750; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 4px #000; line-height:1.2; }
+.mini-mevki { position:absolute; bottom:-1px; left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; gap:4px; min-width:2.6rem; height:1.4rem; padding:0 .4rem; border:1px solid color-mix(in srgb,var(--uyum) 55%,#18352e); border-radius:.35rem .35rem .5rem .5rem; background:linear-gradient(#132e2b,#0b1b20); box-shadow:0 2px 6px #0006; font-size:.78rem; font-weight:850; line-height:1; color:#f1fff8; letter-spacing:.06em; }
+.mini-mevki i,.uyum-aciklama i { width:5px; height:5px; flex:none; border-radius:50%; background:var(--uyum); box-shadow:0 0 7px var(--uyum); }
+.uyum-aciklama { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.45rem .85rem; margin-top:.9rem; padding:.6rem .7rem; border:1px solid #8bb9a31c; border-radius:.65rem; background:#10251f66; font-size:.78rem; color:#b5c8c0; }
+.uyum-aciklama > span { display:inline-flex; align-items:center; gap:.35rem; }
+.uyum-aciklama > span:first-child { font-weight:650; color:#e3eee8; }
 .mini-kart .rozet { top:-.6rem; left:auto; right:-.4rem; transform:none; }
 .mini-kart .rozet-cirkef { top:1rem; }
 .saha .ben .mini-kart { outline:2px solid #fff3c7; outline-offset:2px; }
 .takim-adi:not(.a) { color:#77e3f4; }
 .takim-adi.a { color:#ffba63; }
 @media (prefers-reduced-motion:no-preference) {
+  .bag-akim { animation:bag-elektrik 3.4s linear infinite; animation-delay:var(--gecikme); }
+  .saha li::before { animation:saha-aura 4s ease-in-out infinite alternate; }
+  @keyframes bag-elektrik { to { stroke-dashoffset:-30.4; } }
+  @keyframes saha-aura { to { opacity:.38; transform:scale(1.08); } }
   .oyuncu-karti:hover .kart-isik { animation:folyo-isik 2.5s ease-in-out; }
   @keyframes folyo-isik { from { transform:translateX(-100%); opacity:0; } 50% { opacity:.55; } to { transform:translateX(100%); opacity:0; } }
 }

@@ -7,6 +7,7 @@
 - Oyuncu ortalamaları ilk puandan itibaren hesaplanır.
 - Giriş yapan oyuncular kimin kime kaç puan verdiğini görebilir.
 - Mobil alt menü, animasyonlu sekme geçişleri ve oyuncu kartları.
+- Işıklı saha bağlantıları, oyuncu auraları ve büyük mevki rozetleri; asıl mevkide yeşil, yan mevkide turuncu, farklı mevkide kırmızı uyum göstergesi.
 - Hız, Şut, Pas, Dribbling, Defans ve Fizik değerlendirmeleri; kartta 100 üzerinden puanlar.
 - Oyuncunun veya yöneticinin değiştirebildiği ortak profil fotoğrafları.
 - Ortak veri Supabase'de tutulur; site GitHub Pages'de yayınlanır.

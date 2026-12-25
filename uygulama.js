@@ -218,9 +218,9 @@ function kartimEkrani() {
 
 const TAC = '<svg class="ikon ikon-tac" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 16L0 5l6 5 6-8 6 8 6-5-2 11H2zm0 2h20v2H2v-2z"/></svg>';
 const CIRKEF = '<svg class="ikon ikon-cirkef" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l3 4c1.2-.5 2.6-.8 4-.8s2.8.3 4 .8l3-4 1 6c.6 1.2 1 2.5 1 4 0 4.4-4 8-9 8s-9-3.6-9-8c0-1.5.4-2.8 1-4l1-6zm4.5 9a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm5 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>';
-const CIZGILER = `<svg viewBox="0 0 100 190" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="3" width="94" height="184"/>
+const CIZGILER = `<svg class="saha-cizgileri" viewBox="0 0 100 190" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="3" width="94" height="184"/>
   <path d="M3 95h94M24 3v25h52V3M24 187v-25h52v25M38 3v10h24V3M38 187v-10h24v10M42 3V.5h16V3M42 187v2.5h16V187"/><circle cx="50" cy="95" r="13"/></svg>`;
-const SATIR = { K: 10, D: 21.5, O: 32.5, F: 43 };
+const SATIR = { K: 8, D: 20, O: 32, F: 44 };
 
 function haftaBirincileri(tur) {
   const oylar = (d.oduller ?? []).filter((o) => o.hafta === d.hafta && o.tur === tur);
@@ -236,23 +236,58 @@ const haftaPuani = (id, h = d.hafta) => {
 };
 const gorunenPuan = (o) => (d.hafta === 0 || d.asama !== 'hazirlik') ? haftaPuani(o.id) : o.ort;
 
-function takimCiz(takim, ust, mvpSet, cirkefSet) {
-  return HATLAR.map((m) => {
+const UYUM_ADLARI = ['Farklı mevki', 'Yan mevki', 'Asıl mevki'];
+const mevkiUyumu = (o) => !o.mevki ? null : o.mevki === o.gorev ? 2 : (o.yan ?? []).includes(o.gorev) ? 1 : 0;
+
+function takimYerlesimi(takim, ust) {
+  return HATLAR.flatMap((m) => {
     const s = takim.filter((o) => o.yer === m).sort((a, b) => a.id - b.id);
     return s.map((o, i) => {
       const x = (100 / (s.length + 1)) * (i + 1);
       // Üç kişilik satırda kenarlar biraz dışa açılır.
       const sol = s.length === 3 ? [20, 50, 80][i] : x;
       const y = ust ? SATIR[m] : 100 - SATIR[m];
-      const p = gorunenPuan(o);
-      const rozet = `${mvpSet.has(o.id) ? `<span class="rozet rozet-mvp" title="Maçın oyuncusu">${TAC}</span>` : ''}${cirkefSet.has(o.id) ? `<span class="rozet rozet-cirkef" title="Maçın çirkefi">${CIRKEF}</span>` : ''}`;
-      return `<li data-oyuncu="${o.id}" class="${ust ? 'a' : 'b'}${o.id === d.ben?.id ? ' ben' : ''}" style="left:${sol}%;top:${y}%" title="${esc(o.ad)} — ${o.gorev}: ${esc(MEVKI[o.gorev])}">
-        <button type="button" class="saha-oyuncusu mini-kart" data-is="kart" data-kim="${o.id}" aria-label="${esc(o.ad)} oyuncu kartı">
-          <span class="mini-portre">${o.foto ? `<img data-foto="${o.id}:${o.foto}" alt="" decoding="async">` : '<svg viewBox="0 0 70 80" aria-hidden="true"><circle cx="35" cy="24" r="15"/><path d="M7 80V66a28 28 0 0 1 56 0v14z"/></svg>'}</span>
-          <span class="mini-puan">${p == null ? '—' : yuzluk(p)}</span>${rozet}
-          <span class="mini-ad">${esc(o.ad)}</span><small class="mini-mevki">${esc(o.gorev)}</small>
-        </button></li>`;
-    }).join('');
+      return { o, x: sol, y, hat: m, uyum: mevkiUyumu(o) };
+    });
+  });
+}
+
+function takimBaglantilari(yerlesim) {
+  const hatlar = HATLAR.map((hat) => yerlesim.filter((p) => p.hat === hat)).filter((s) => s.length);
+  const baglar = [];
+  for (let h = 0; h < hatlar.length; h++) {
+    const satir = hatlar[h];
+    for (let i = 1; i < satir.length; i++) baglar.push([satir[i - 1], satir[i]]);
+    const sonraki = hatlar[h + 1] ?? [];
+    for (const a of satir) for (const b of sonraki) {
+      if (satir.length === 1 || sonraki.length === 1 || Math.abs(a.x - b.x) <= 35) baglar.push([a, b]);
+    }
+  }
+  return baglar.map(([a, b], i) => {
+    // Aynı yüzde koordinatları kartları ve kabloları her ekran boyunda hizalar.
+    const ax = a.x, ay = a.y * 2.12, bx = b.x, by = b.y * 2.12;
+    const dx = bx - ax, dy = by - ay, uzunluk = Math.hypot(dx, dy);
+    const yol = [0, .24, .4, .48, .56, .72, 1].map((t, n) => {
+      const sapma = n === 2 ? .7 : n === 3 ? -.7 : n === 4 ? .35 : 0;
+      return `${n ? 'L' : 'M'}${(ax + dx * t - dy / uzunluk * sapma).toFixed(2)},${(ay + dy * t + dx / uzunluk * sapma).toFixed(2)}`;
+    }).join(' ');
+    const degerler = [a.uyum, b.uyum].filter((v) => v != null);
+    const uyum = degerler.length ? Math.min(...degerler) : 'belirsiz';
+    return `<g class="saha-bagi uyum-${uyum}" style="--gecikme:-${i * .37}s"><path class="bag-hale" d="${yol}"/><path class="bag-kablo" d="${yol}"/><path class="bag-akim" d="${yol}"/></g>`;
+  }).join('');
+}
+
+function takimCiz(yerlesim, ust, mvpSet, cirkefSet) {
+  return yerlesim.map(({ o, x, y, uyum }) => {
+    const p = gorunenPuan(o);
+    const rozet = `${mvpSet.has(o.id) ? `<span class="rozet rozet-mvp" title="Maçın oyuncusu">${TAC}</span>` : ''}${cirkefSet.has(o.id) ? `<span class="rozet rozet-cirkef" title="Maçın çirkefi">${CIRKEF}</span>` : ''}`;
+    const uyumAdi = UYUM_ADLARI[uyum] ?? 'Mevki seçilmemiş';
+    return `<li data-oyuncu="${o.id}" class="${ust ? 'a' : 'b'} uyum-${uyum ?? 'belirsiz'}${o.id === d.ben?.id ? ' ben' : ''}" style="left:${x}%;top:${y}%" title="${esc(o.ad)} — ${o.gorev}: ${esc(MEVKI[o.gorev])} · ${uyumAdi}">
+      <button type="button" class="saha-oyuncusu mini-kart" data-is="kart" data-kim="${o.id}" aria-label="${esc(o.ad)} oyuncu kartı">
+        <span class="mini-portre">${o.foto ? `<img data-foto="${o.id}:${o.foto}" alt="" decoding="async">` : '<svg viewBox="0 0 70 80" aria-hidden="true"><circle cx="35" cy="24" r="15"/><path d="M7 80V66a28 28 0 0 1 56 0v14z"/></svg>'}</span>
+        <span class="mini-puan">${p == null ? '—' : yuzluk(p)}</span>${rozet}
+        <span class="mini-ad">${esc(o.ad)}</span><span class="mini-mevki" aria-label="${esc(MEVKI[o.gorev])}, ${uyumAdi}"><i aria-hidden="true"></i>${esc(o.gorev)}</span>
+      </button></li>`;
   }).join('');
 }
 
@@ -290,9 +325,11 @@ function macEkrani() {
     const dizilis = (x) => x.length === 7 ? '<small class="dizilis">2–3–1</small>' : '';
     const mvpSet = haftaBirincileri('mvp');
     const cirkefSet = haftaBirincileri('cirkef');
+    const yerA = takimYerlesimi(t.a, true), yerB = takimYerlesimi(t.b, false);
     saha = `<div class="takim-adi a"><span><strong>El Çupakabra</strong>${dizilis(t.a)}</span><strong>${ort(ortA)}</strong></div>
-      <ul class="saha">${CIZGILER}${takimCiz(t.a, true, mvpSet, cirkefSet)}${takimCiz(t.b, false, mvpSet, cirkefSet)}</ul>
+      <div class="saha">${CIZGILER}<svg class="saha-baglantilari" viewBox="0 0 100 212" preserveAspectRatio="none" aria-hidden="true">${takimBaglantilari(yerA)}${takimBaglantilari(yerB)}</svg><ul class="saha-kadro" aria-label="Maç dizilişi">${takimCiz(yerA, true, mvpSet, cirkefSet)}${takimCiz(yerB, false, mvpSet, cirkefSet)}</ul></div>
       <div class="takim-adi"><span><strong>Los Gulyabani</strong>${dizilis(t.b)}</span><strong>${ort(ortB)}</strong></div>
+      <div class="uyum-aciklama"><span>Mevki uyumu</span><span class="uyum-2"><i></i>Asıl</span><span class="uyum-1"><i></i>Yan</span><span class="uyum-0"><i></i>Farklı</span></div>
       <p class="saha-notu">${not}</p>`;
   }
 
