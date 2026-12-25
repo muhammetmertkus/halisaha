@@ -13,7 +13,6 @@ const renk=(p)=>UYUM_RENKLERI[p.uyum]??'#91bac0';
 
 async function sahneHazirla(veri,signal,olcek=.9) {
   await document.fonts.ready;
-  const arma=new Image();arma.src=new URL('./simge.svg?v=0.20',import.meta.url);await arma.decode();
   const fotolar=new Map();
   await Promise.all(Object.entries(veri.fotograflar).map(async([id,src])=>{const im=new Image();im.src=src;await im.decode();fotolar.set(Number(id),im);}));
   signal?.throwIfAborted();
@@ -30,9 +29,7 @@ async function sahneHazirla(veri,signal,olcek=.9) {
   const panel=c.createLinearGradient(30,20,500,150);panel.addColorStop(0,'#242622');panel.addColorStop(1,'#111e25');
   yuvarlak(c,30,20,540,136,16);c.fillStyle=panel;c.fill();c.strokeStyle=varak;c.lineWidth=1.5;c.stroke();
   yuvarlak(c,35,25,530,126,12);c.strokeStyle='#dbc18835';c.lineWidth=.7;c.stroke();
-  c.drawImage(arma,44,43,53,60);
-  c.fillStyle='#d3be8e';c.font='600 13px "Sofia Sans",sans-serif';c.fillText('YAVUZTÜRK',112,53);
-  c.fillStyle=varak;c.font='800 40px "Sofia Forma",sans-serif';c.fillText('UNDERGROUND',110,91);
+  c.fillStyle=varak;c.font='750 33px "Sofia Forma",sans-serif';c.fillText('YAVUZTÜRK UNDERGROUND',49,80);
   c.textAlign='right';c.fillStyle='#dfc58d';c.font='700 14px "Sofia Sans",sans-serif';c.fillText(`${veri.hafta}. HAFTA`,548,53);
   c.fillStyle='#9ba89f';c.font='500 12px "Sofia Sans",sans-serif';c.fillText(veri.tarih.split('-').reverse().join('.'),548,75);c.textAlign='left';
   c.strokeStyle='#c8a15c30';c.beginPath();c.moveTo(48,112);c.lineTo(550,112);c.stroke();

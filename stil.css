@@ -486,18 +486,15 @@ body:has(dialog[open]) .sekmeler { opacity:0; pointer-events:none; }
 
 /* Yavuztürk Underground: altın varaklı kimlik kartı */
 .ust.altin-baslik {
-  position:relative; display:grid; grid-template-columns:3.6rem minmax(0,1fr) auto;
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto;
   gap:.6rem .9rem; align-items:center; padding:1.1rem 1.15rem .9rem; margin:1rem 0 1.4rem;
   border:1px solid transparent; border-radius:1.2rem; isolation:isolate;
   background:radial-gradient(ellipse at 15% 0%,#9d753825,transparent 60%) padding-box,linear-gradient(130deg,#202322,#101b21 65%,#14242c) padding-box,linear-gradient(120deg,#775122,#f6dfa6 28%,#b48842 49%,#eed496 75%,#735128) border-box;
   box-shadow:0 12px 32px #0004,inset 0 1px 0 #ffe8af15;
 }
 .altin-baslik::before { content:''; position:absolute; inset:5px; border:1px solid #dfc28126; border-radius:.9rem; pointer-events:none; z-index:-1; }
-.marka-arma { width:100%; height:auto; filter:drop-shadow(0 2px 7px #d4ac4d22); }
 .altin-baslik .marka-metni { min-width:0; }
-.altin-baslik h1 { display:block; line-height:.95; letter-spacing:.015em; }
-.altin-baslik h1 span { display:block; margin-bottom:.3rem; color:#c8b78f; font:600 .68rem/1 'Sofia Sans',sans-serif; letter-spacing:.25em; text-transform:uppercase; }
-.altin-baslik h1 strong { display:block; width:fit-content; font:800 clamp(1.8rem,6.5vw,2.8rem)/.95 var(--forma); letter-spacing:.035em; text-transform:uppercase; background:linear-gradient(100deg,#b68e4b,#fff0c4 25%,#d1ad64 55%,#f9e5ae 80%,#af8140); background-clip:text; -webkit-text-fill-color:transparent; }
+.altin-baslik h1 { display:block; margin:0; font:750 clamp(1rem,4.7vw,2rem)/1.15 var(--forma); letter-spacing:.02em; white-space:nowrap; background:linear-gradient(100deg,#d6b77a,#fff0c4 40%,#ddc28b 80%); background-clip:text; -webkit-text-fill-color:transparent; }
 .baslik-eylemler { display:flex; flex-direction:column; align-items:flex-end; gap:.35rem; }
 .altin-baslik #kimlik { max-width:7rem; min-height:2.4rem; font-size:.85rem; padding:.4rem .7rem; border:1px solid #c9a76355; background:#c6a2610c; color:#eedcb3; }
 .altin-baslik .ust-yonetim { min-height:1.5rem; padding:.2rem .5rem; color:#dbc79b; background:transparent; font-size:.65rem; }
@@ -509,9 +506,7 @@ body:has(dialog[open]) .sekmeler { opacity:0; pointer-events:none; }
 .saha-alt-araclar .uyum-aciklama { flex:1; min-width:0; margin:0; padding:.65rem .6rem; gap:.35rem .65rem; }
 .saha-alt-araclar .kadro-indir { flex:none; white-space:nowrap; min-height:2.7rem; background:linear-gradient(135deg,#43351e,#29271f); color:#f4dba4; border-color:#b6975855; }
 @media (max-width:440px) {
-  .ust.altin-baslik { grid-template-columns:2.7rem minmax(0,1fr) auto; padding:.9rem .85rem .75rem; gap:.5rem .65rem; }
-  .altin-baslik h1 strong { font-size:clamp(1.45rem,6.5vw,1.9rem); }
-  .altin-baslik h1 span { font-size:.59rem; letter-spacing:.18em; }
+  .ust.altin-baslik { grid-template-columns:minmax(0,1fr) auto; padding:.9rem .85rem .75rem; gap:.5rem .65rem; }
   .altin-baslik #kimlik { max-width:5rem; font-size:.75rem; padding-inline:.5rem; }
   .saha-alt-araclar .uyum-aciklama { font-size:.7rem; padding:.5rem; gap:.3rem .55rem; }
   .saha-alt-araclar .uyum-aciklama > span:first-child { flex-basis:100%; }

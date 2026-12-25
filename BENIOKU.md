@@ -106,6 +106,6 @@ Yönetici **Takımları düzenle → Takımları kaydet** ile o maçın takım �
 
 ## Yavuztürk Underground görünümü (v0.20)
 
-Site ve oyuncu kartları **Yavuztürk Underground** kimliğini kullanır. Üst başlık YU arması ve altın varak çerçeveli ayrı bir paneldir. GIF ve PNG çıktılarında iki takımın adıyla birlikte sitedekiyle aynı hesaplanan takım puanları gösterilir; bu dosyalarda mevki uyumu açıklaması bulunmaz. Sitede Kadroyu indir düğmesi mevki uyumu açıklamasının yanında yer alır.
+Site ve oyuncu kartları **Yavuztürk Underground** kimliğini kullanır. Üst başlık altın varak çerçeveli ayrı bir paneldir; marka tek satırda, kullanıcı girişi yanında ve söz altında gösterilir. Başlıkta arma veya emoji kullanılmaz. GIF ve PNG çıktılarında iki takımın adıyla birlikte sitedekiyle aynı hesaplanan takım puanları gösterilir; bu dosyalarda mevki uyumu açıklaması bulunmaz. Sitede Kadroyu indir düğmesi mevki uyumu açıklamasının yanında yer alır.
 
 Lig tablosu telefonlarda tüm sütunları yatay kaydırma olmadan gösterir. İsimler tek satırda kalır; tam isim oyuncu kartı açılarak görülebilir. iPhone 13 için 390 piksel CSS genişliği referans alınır; daha dar 320 piksel görünüm de kontrol edilir.
