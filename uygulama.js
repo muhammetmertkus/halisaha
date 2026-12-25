@@ -800,7 +800,7 @@ function kadroIndirPenceresi() {
           if (!an.fotograflar[o.id]) delete an.fotograflar[o.id];
         }));
         controller.signal.throwIfAborted();
-        const {kadroIndir}=await import('./kadro-indir.js?v=0.19');
+        const {kadroIndir}=await import('./kadro-indir.js?v=0.19.1');
         await kadroIndir(an,v.get('format'),p=>{durum.textContent=`Kadro hazırlanıyor… %${p}`;},controller.signal);
         pencere.close();
       } catch(h) { if(h.name!=='AbortError') throw h; }

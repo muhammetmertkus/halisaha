@@ -27,7 +27,7 @@ async function sahneHazirla(veri,signal,olcek=.9) {
   c.fillStyle='#f2e4c0';c.font='800 36px "Sofia Forma",sans-serif';c.fillText('EKSPRES HALISAHA',30,50);
   c.fillStyle='#93a9b3';c.font='500 15px "Sofia Sans",sans-serif';
   c.fillText(`${veri.hafta}. HAFTA  ·  ${veri.tarih.split('-').reverse().join('.')}`,31,79);
-  c.textAlign='right';c.fillStyle='#f5b77a';c.fillText('BU SAHADA ATEŞ HİÇ SÖNMEZ',570,49);c.textAlign='left';
+  c.textAlign='right';c.fillStyle='#f5b77a';c.fillText('HAK ETMEYENİN BU SAHADA YERİ YOK',570,49);c.textAlign='left';
   yazi(c,isimler[0],30,125,26,500,'#ffcd85');
   yazi(c,isimler[1],30,PY+PH+40,26,500,'#77e3f4');
   c.save();yuvarlak(c,PX,PY,PW,PH,20);c.clip();
