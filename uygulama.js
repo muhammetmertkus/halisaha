@@ -521,6 +521,7 @@ function ciz() {
   }
   $('#kimlik').hidden = false;
   $('#kimlik').textContent = ben()?.ad ?? 'Adını seç';
+  $('#sekme-oylar').hidden = !d.oy_gorebilir;
   $('#sekme-yonetim').hidden = !d.ben?.yonetici;
 
   // Yeniden çizimden sonra odak ve sahadaki oyuncuların eski yerleri korunur.
