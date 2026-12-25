@@ -1,5 +1,5 @@
 import { ADRES, ANAHTAR, ORNEK } from './ayar.js';
-import { ligTablosu, ligYarisi } from './lig.js';
+import { ligTablosu, ligYarisi } from './lig.js?v=0.18';
 import { KADRO, takimKur, sabitTakimlar } from './takim.js';
 import { MEVKILER, MEVKI_ADLARI as MEVKI, HATLAR } from './mevkiler.js';
 
