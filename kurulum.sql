@@ -560,6 +560,7 @@ begin
   h := case when p_hafta=0 then 0 else m.hafta end;
   return jsonb_build_object(
     'hafta',h,'mac',m.tarih,'asama',case when h=0 then 'baslangic' else m.asama end,
+    'lig_haric',coalesce((select deger from public.ayarlar where ad='lig_haric'),'[]'::jsonb),
     'denge_modu',m.denge_modu,
     'sabit_takimlar',case when h=0 then null else (select takimlar from public.sabit_takimlar where mac=m.tarih) end,
     'baslangic_acik',acik,
@@ -959,3 +960,25 @@ begin
 end $$;
 revoke execute on function public.oyuncu_ozellik_ver(uuid,int,int,jsonb) from public,anon,authenticated;
 grant execute on function public.oyuncu_ozellik_ver(uuid,int,int,jsonb) to anon;
+
+-- Lig yarışı hesap, maç katılımı ve geçmiş puanlardan bağımsız yönetilir.
+create or replace function public.lig_yarisi_kaydet(p_anahtar uuid,p_oyuncu int,p_ligde boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ben public.oyuncular := public.oturum_oyuncusu(p_anahtar); haric jsonb;
+begin
+  if ben.id is null then return jsonb_build_object('hata','Yeniden giriş yap.','giris',true); end if;
+  if not ben.yonetici then return jsonb_build_object('hata','Lig yarışını yalnızca yönetici düzenleyebilir.'); end if;
+  if p_ligde is null or p_oyuncu is null or not exists(select 1 from public.oyuncular where id=p_oyuncu) then
+    return jsonb_build_object('hata','Geçerli bir oyuncu ve lig durumu seç.'); end if;
+  insert into public.ayarlar(ad,deger) values('lig_haric','[]'::jsonb) on conflict(ad) do nothing;
+  select deger into haric from public.ayarlar where ad='lig_haric' for update;
+  if p_ligde then
+    select coalesce(jsonb_agg(x),'[]'::jsonb) into haric from jsonb_array_elements(haric) x where x<>to_jsonb(p_oyuncu);
+  elsif not haric @> jsonb_build_array(p_oyuncu) then
+    haric:=haric||jsonb_build_array(p_oyuncu);
+  end if;
+  update public.ayarlar set deger=haric where ad='lig_haric';
+  return public.hafta_durumu(p_anahtar,null);
+end $$;
+revoke execute on function public.lig_yarisi_kaydet(uuid,int,boolean) from public,anon,authenticated;
+grant execute on function public.lig_yarisi_kaydet(uuid,int,boolean) to anon;

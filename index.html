@@ -10,20 +10,19 @@
 <meta name="description" content="Cuma gecesi maçının kadrosu, oyuncu puanları ve denk takımları.">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preload" href="yazitipi/sofia-sans-extra-condensed-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="stil.css?v=0.17">
-<script type="module" src="uygulama.js?v=0.17"></script>
+<link rel="stylesheet" href="stil.css?v=0.18">
+<script type="module" src="uygulama.js?v=0.18"></script>
 </head>
 <body>
 <header class="ust">
   <div>
     <h1>Ekspres Halısaha <small id="rol-etiketi" class="surum admin-etiket" hidden>admin</small> <a href="#yonetim" id="ust-yonetim" class="dugme ust-yonetim" hidden>Yönetim</a></h1>
-    <p id="tarih"></p>
+    <p class="atesli-soz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2c1 6-4 6-2 10 2-1 3-3 3-5 5 4 7 8 4 12a8 8 0 0 1-13-9c0 3 1 4 2 4C5 8 11 7 13 2z"/></svg><span>Bu sahada ateş hiç sönmez.</span></p>
   </div>
   <button type="button" id="kimlik" class="dugme" data-is="kimlik" hidden></button>
 </header>
 <p id="uyari" class="uyari" role="alert" hidden></p>
 <p id="ornek" class="ornek" hidden></p>
-<div id="hafta-kontrol"></div>
 <main id="icerik"><p class="bos">Kadro yükleniyor.</p></main>
 <nav class="sekmeler" aria-label="Bölümler">
   <span class="sekme-isaret" aria-hidden="true"></span>

@@ -11,7 +11,7 @@ const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 const DOSYALAR = new Set(['index.html', 'uygulama.js', 'takim.js', 'lig.js', 'kart.js', 'mevkiler.js', 'ayar.js', 'stil.css', 'simge.svg',
   'yazitipi/sofia-sans-latin-wght-normal.woff2', 'yazitipi/sofia-sans-latin-ext-wght-normal.woff2',
   'yazitipi/sofia-sans-extra-condensed-latin-wght-normal.woff2', 'yazitipi/sofia-sans-extra-condensed-latin-ext-wght-normal.woff2']);
-const ISLER = new Set(['durum', 'giris', 'cikis', 'puan_ver', 'mevki_kaydet', 'katil', 'oyuncu_kaydet', 'pin_sifirla', 'pin_kaydet', 'hafta_durumu', 'hafta_puan_ver', 'hafta_kadro_kaydet', 'hafta_asama_kaydet', 'hafta_ekle', 'hafta_odul_ver', 'hafta_kendi_katilim', 'hafta_denge_kaydet', 'hafta_takim_kaydet', 'hafta_oy_sil', 'veritabani_sifirla', 'hafta_tarih_kaydet', 'yonetici_kaydet', 'oy_gorunurluk_kaydet', 'oyuncu_foto_al', 'oyuncu_foto_kaydet', 'oyuncu_ozellik_ver']);
+const ISLER = new Set(['durum', 'giris', 'cikis', 'puan_ver', 'mevki_kaydet', 'katil', 'oyuncu_kaydet', 'pin_sifirla', 'pin_kaydet', 'hafta_durumu', 'hafta_puan_ver', 'hafta_kadro_kaydet', 'hafta_asama_kaydet', 'hafta_ekle', 'hafta_odul_ver', 'hafta_kendi_katilim', 'hafta_denge_kaydet', 'hafta_takim_kaydet', 'hafta_oy_sil', 'veritabani_sifirla', 'hafta_tarih_kaydet', 'yonetici_kaydet', 'oy_gorunurluk_kaydet', 'oyuncu_foto_al', 'oyuncu_foto_kaydet', 'oyuncu_ozellik_ver', 'lig_yarisi_kaydet']);
 
 export async function sunucuAc({ port = 4173, ornek = false, canli = false, dataDir = join(KOK, '.veri') } = {}) {
   if (canli && ornek) throw new Error('Canlı ve örnek mod birlikte açılamaz.');

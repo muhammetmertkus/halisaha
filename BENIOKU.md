@@ -86,4 +86,12 @@ Gönderilen Mert, Mahir, Berat ve Volkan portrelerinin web için küçültülmü
 - **Bu klasördeki portreler:** `fotograflar/` yayın paketine dahil edilmez. Yerel denemede görünen başlangıç fotoğrafları canlı Supabase'e otomatik taşınmaz. Canlı sitede yönetici olarak oyuncu kartlarını açıp **Fotoğraf ekle** ile bir kez yükle. Sonraki site yayınları bu kayıtları silmez.
 - **Yerel veriler:** `.veri/` içindeki PIN, puan ve fotoğraflar canlıya otomatik aktarılmaz.
 
-**Kartım → PNG indir** kartı 1020 × 1590 piksel, şeffaf arka planlı PNG olarak telefona veya bilgisayara indirir. Portre, baş kısmı korunarak kartın üst alanına oranlı yerleşir; indirme işlemi cihazda gerçekleşir. Fotoğrafsız kartlarda siluet kullanılır. Saha kadrosu, El Çupakabra ve Los Gulyabani takımlarını altın ve buz mavisi çerçeveli mini kartlarla gösterir. Katılım durum mesajı ve kişisel katılım düğmesi kaldırılmıştır; maç kadrosunu yönetici seçer.
+**Kartım → PNG indir** kartı 1020 × 1590 piksel, şeffaf arka planlı PNG olarak telefona veya bilgisayara indirir. Portre, baş kısmı korunarak kartın üst alanına oranlı yerleşir; indirme işlemi cihazda gerçekleşir. Fotoğrafsız kartlarda siluet kullanılır. Saha kadrosu, Atletico Yavuztürk ve Real Yavuztürk takımlarını altın ve buz mavisi çerçeveli mini kartlarla gösterir. Katılım durum mesajı ve kişisel katılım düğmesi kaldırılmıştır; maç kadrosunu yönetici seçer.
+
+## Lig yarışı ve sade ekranlar (v0.18)
+
+Yönetici **Lig → Lig yarışını yönet → Yarıştan çıkar** ile düzenli gelmeyen oyuncuyu sıralamadan çıkarabilir; **Geri al** ile tekrar dahil edebilir. Bu tercih tüm kullanıcılar ve lig görünümleri için geçerlidir. Hesap, PIN, fotoğraf, maç katılımı, geçmiş puanlar ve kart istatistikleri korunur. İşlem oyuncuyu geniş kadrodan silmez.
+
+Yeni kurulumda güncel `kurulum.sql` yeterlidir. Mevcut v0.17 kurulumu için `supabase/migrations/20261225160529_league_participation.sql` dosyasını Supabase SQL düzenleyicisinde çalıştır. Daha eski bir kurulumda önce v0.17 yükseltmesini uygula. Yükseltmeler oyuncuları kendiliğinden lig dışına çıkarmaz.
+
+Takımlar **Atletico Yavuztürk** ve **Real Yavuztürk** adıyla gösterilir. Maç ekranındaki dönem seçimi sahanın altındadır; Puanla ekranında dönem seçimi listenin sonundadır. Puanla ekranındaki başlangıç başlığı, tamamlanan oyuncu sayacı ve açıklama bağlantısı kaldırılmıştır. Puan dökümüne yönetici ekranından erişilebilir.

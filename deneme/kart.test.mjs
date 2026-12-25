@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { veritabaniAc } from './sahte-supabase.mjs';
 import { yuzluk, ozellikGeneli, oyuncuKarti } from '../kart.js';
 
@@ -112,6 +112,9 @@ test('v0.17 yükseltmesi tekrar çalıştırıldığında oturum, puan ve fotoğ
   const once=await c('hafta_durumu',{p_hafta:0},1);
   const sql=await readFile(new URL('../guncelleme-v017.sql',import.meta.url),'utf8');
   await db.exec(sql); await db.exec(sql);
+  // Eski sürümün fonksiyonlarından sonra güncel yükseltme yeniden uygulanır.
+  const migrations = new URL('../supabase/migrations/',import.meta.url);
+  for (const ad of (await readdir(migrations)).filter(ad=>ad.endsWith('.sql')).sort()) await db.exec(await readFile(new URL(ad,migrations),'utf8'));
   const sonra=await c('hafta_durumu',{p_hafta:0},1);
   assert.deepEqual(sonra,once);
 });

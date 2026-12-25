@@ -227,3 +227,49 @@ test('onceki hafta modunda o hafta oynamayan oyuncu son oynadığı haftanın pu
   assert.equal(d.oyuncular.find(o=>o.id===3).ort,6); // 1. hafta puanı
   assert.equal(d.oyuncular.find(o=>o.id===2).ort,8); // 1. haftada oynamadı -> başlangıç puanı
 });
+
+test('lig yarışından çıkarma yalnızca yöneticiye açıktır; hesap, oturum, puan ve kart korunur', async(t) => {
+  const {db,c,durum,puan,sql}=await hazirla(t);
+  const {ligYarisi}=await import('../lig.js');
+  await puan(0,3,8);
+  const once=await durum(0);
+  const hesap=(await db.query('select to_jsonb(o) as o from public.oyuncular o where id=3')).rows[0];
+  const oturumlar=(await db.query('select count(*) as n from public.oturumlar')).rows[0].n;
+  assert.ok((await c('lig_yarisi_kaydet',{p_oyuncu:3,p_ligde:false,p_anahtar:null})).giris);
+  assert.match((await c('lig_yarisi_kaydet',{p_oyuncu:3,p_ligde:false},1)).hata,/yalnızca yönetici/);
+  for(const p of [{p_oyuncu:999,p_ligde:false},{p_oyuncu:null,p_ligde:false},{p_oyuncu:3,p_ligde:null}]) {
+    assert.ok((await c('lig_yarisi_kaydet',p)).hata);
+  }
+  let d=await c('lig_yarisi_kaydet',{p_oyuncu:3,p_ligde:false});
+  assert.deepEqual(d.lig_haric,[3]);
+  assert.equal(ligYarisi(d).some(o=>o.id===3),false);
+  assert.equal(ligTablosu(d).find(o=>o.id===3).genel,8);
+  assert.deepEqual(d.gelenler,once.gelenler);
+  assert.deepEqual(d.ortalamalar,once.ortalamalar);
+  assert.deepEqual((await db.query('select to_jsonb(o) as o from public.oyuncular o where id=3')).rows[0],hesap);
+  assert.equal((await db.query('select count(*) as n from public.oturumlar')).rows[0].n,oturumlar);
+  assert.equal((await c('hafta_durumu',{},3)).ben.id,3);
+  d=await c('lig_yarisi_kaydet',{p_oyuncu:3,p_ligde:false});
+  assert.deepEqual(d.lig_haric,[3]);
+  await db.exec(sql);
+  assert.deepEqual((await durum()).lig_haric,[3]);
+  d=await c('lig_yarisi_kaydet',{p_oyuncu:3,p_ligde:true});
+  assert.deepEqual(d.lig_haric,[]);
+  assert.equal(ligYarisi(d).find(o=>o.id===3).genel,8);
+});
+
+test('lig yarışından çıkarma diğer oyuncuların geçmiş puanlarını etkilemez; arşiv oyuncusu da yönetilebilir', async(t) => {
+  const {c,puan,durum}=await hazirla(t);
+  const {ligYarisi}=await import('../lig.js');
+  await puan(0,2,7,3);
+  await puan(0,3,8);
+  await c('oyuncu_kaydet',{p_oyuncu:3,p_ad:'volkan',p_aktif:false});
+  await c('lig_yarisi_kaydet',{p_oyuncu:3,p_ligde:false});
+  await c('lig_yarisi_kaydet',{p_oyuncu:2,p_ligde:false});
+  let d=await c('lig_yarisi_kaydet',{p_oyuncu:3,p_ligde:true});
+  assert.deepEqual(d.lig_haric,[2]);
+  assert.equal(ligYarisi(d).some(o=>o.id===3),true);
+  assert.equal(ligYarisi(d).some(o=>o.id===2),false);
+  d=await durum(0);
+  assert.equal(Number(d.ortalamalar.find(o=>o.oyuncu===2).puan),7);
+});

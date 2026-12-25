@@ -1,5 +1,5 @@
 import { ADRES, ANAHTAR, ORNEK } from './ayar.js';
-import { ligTablosu } from './lig.js';
+import { ligTablosu, ligYarisi } from './lig.js';
 import { KADRO, takimKur, sabitTakimlar } from './takim.js';
 import { MEVKILER, MEVKI_ADLARI as MEVKI, HATLAR } from './mevkiler.js';
 
@@ -133,11 +133,6 @@ function takimlar() {
     takimOnbellek = { k, t };
   }
   return takimOnbellek;
-}
-
-function tarihYazisi() {
-  const an = new Date(`${d.mac}T00:00:00Z`);
-  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' }).format(an) + ', 00.00–01.00';
 }
 
 function haftaKontrolu() {
@@ -297,7 +292,7 @@ function macEkrani() {
     return `<div class="bolum-bas"><h2>Başlangıç kadrosu</h2><span class="soluk">${liste.length} kişi</span></div>
       <p class="soluk">İlk takımlar bu puanlarla kurulacak.</p>
       <div class="bolum"><a class="dugme ana baglanti" href="#puanla">Başlangıç puanı ver</a></div>
-      <ul class="liste bolum">${liste.map((o) => `<li><span class="kim">${oyuncuBaglantisi(o, mevkiYazisi(o))}</span>
+      ${haftaKontrolu()}<ul class="liste bolum">${liste.map((o) => `<li><span class="kim">${oyuncuBaglantisi(o, mevkiYazisi(o))}</span>
         <span class="ort">${o.kayit ? sayi(Number(o.kayit.puan), 2) : '<small class="soluk" style="font:400 .9375rem \'Sofia Sans\'">Henüz puan yok</small>'}</span></li>`).join('')}</ul>`;
   }
   const b = ben();
@@ -326,9 +321,9 @@ function macEkrani() {
     const mvpSet = haftaBirincileri('mvp');
     const cirkefSet = haftaBirincileri('cirkef');
     const yerA = takimYerlesimi(t.a, true), yerB = takimYerlesimi(t.b, false);
-    saha = `<div class="takim-adi a"><span><strong>El Çupakabra</strong>${dizilis(t.a)}</span><strong>${ort(ortA)}</strong></div>
+    saha = `<div class="takim-adi a"><span><strong>Atletico Yavuztürk</strong>${dizilis(t.a)}</span><strong>${ort(ortA)}</strong></div>
       <div class="saha">${CIZGILER}<svg class="saha-baglantilari" viewBox="0 0 100 212" preserveAspectRatio="none" aria-hidden="true">${takimBaglantilari(yerA)}${takimBaglantilari(yerB)}</svg><ul class="saha-kadro" aria-label="Maç dizilişi">${takimCiz(yerA, true, mvpSet, cirkefSet)}${takimCiz(yerB, false, mvpSet, cirkefSet)}</ul></div>
-      <div class="takim-adi"><span><strong>Los Gulyabani</strong>${dizilis(t.b)}</span><strong>${ort(ortB)}</strong></div>
+      <div class="takim-adi"><span><strong>Real Yavuztürk</strong>${dizilis(t.b)}</span><strong>${ort(ortB)}</strong></div>
       <div class="uyum-aciklama"><span>Mevki uyumu</span><span class="uyum-2"><i></i>Asıl</span><span class="uyum-1"><i></i>Yan</span><span class="uyum-0"><i></i>Farklı</span></div>
       <p class="saha-notu">${not}</p>`;
   }
@@ -352,7 +347,7 @@ function macEkrani() {
       <option value="onceki"${d.denge_modu === 'onceki' ? ' selected' : ''}>Takım hesabı: Önceki hafta puanı</option>
     </select>
     </div>`;
-  return `${yonetim ? `<details class="mac-yonetim"><summary>Maç yönetimi</summary>${yonetim}</details>` : ''}<div class="mac"><section aria-label="Takımlar">${hatirlat}${saha}</section>
+  return `${yonetim ? `<details class="mac-yonetim"><summary>Maç yönetimi</summary>${yonetim}</details>` : ''}<div class="mac"><section aria-label="Takımlar">${hatirlat}${saha}${haftaKontrolu()}</section>
     <div><section class="bolum"><div class="bolum-bas"><h2>Kadro</h2><span class="soluk">${kadro.length} / ${KADRO} kişi</span></div>
       <ol class="liste">${kadro.map(satir).join('') || '<li class="soluk">Henüz gelen yok.</li>'}</ol></section>
     ${bekle.length ? `<section class="bolum"><div class="bolum-bas"><h2>Yedekler</h2></div><p class="soluk">Kadrodan biri çıkınca sıradaki yedek girer.</p><ol class="liste">${bekle.map(satir).join('')}</ol></section>` : ''}</div></div>`;
@@ -384,12 +379,10 @@ function puanEkrani() {
     ${d.ben?.yonetici ? '<button class="dugme ana" data-is="asama" data-deger="puanlama">Maç bitti · Puanlamayı aç</button>' : ''}`;
   const acik = puanAcik();
   const digerleri = puanlanacaklar();
-  const verilen = digerleri.length - puansizlar().length;
-  const not = acik ? '1–10 arası puanla; istersen kart özelliklerini de seçebilirsin.' :
+  const not = acik ? '' :
     d.asama === 'tamamlandi' || (d.hafta === 0 && !d.baslangic_acik) ? 'Bu dönemin puanlaması kapandı.' : 'Bu maçta oynamadığın için yalnızca sonuçları görebilirsin.';
   const ortalama = (id) => d.ortalamalar.find((p) => p.hafta === d.hafta && p.oyuncu === id);
-  return `<div class="bolum-bas"><h2>${donemAdi()} puanlaması</h2><span class="soluk">${acik ? `${verilen} / ${digerleri.length}` : 'Sonuçlar'}</span></div>
-    <p class="soluk">${not} <a href="#oylar">Kim kime puan verdi?</a></p>
+  return `${not ? `<p class="soluk">${not}</p>` : ''}
     ${odulEkrani()}
     <ul class="puanlar bolum">${(acik ? digerleri : (d.hafta ? asil() : d.oyuncular)).map((o) => {
       const p = o.id in d.puanlarim ? Number(d.puanlarim[o.id]) : null;
@@ -405,13 +398,26 @@ function puanEkrani() {
 }
 
 let ligGorunumu = 'genel';
+function ligYonetimi() {
+  if (!d.ben?.yonetici) return '';
+  const haric = new Set(d.lig_haric ?? []);
+  const oyuncular = [...d.oyuncular, ...(d.arsiv ?? [])];
+  return `<details class="lig-yonetim"><summary>Lig yarışını yönet <small>${haric.size} oyuncu dışarıda</small></summary>
+    <p class="soluk">Düzenli gelmeyen oyuncuları yarıştan çıkarabilir, istediğinde geri alabilirsin. Hesapları ve geçmiş puanları korunur.</p>
+    <ul class="liste">${oyuncular.map((o) => {
+      const disarida = haric.has(o.id);
+      return `<li><span class="kim">${esc(o.ad)}<small>${disarida ? 'Yarış dışında' : 'Lig yarışında'}</small></span>
+        <button type="button" class="dugme${disarida ? ' ana' : ''}" data-is="lig-yarisi" data-kim="${o.id}" data-deger="${disarida}" aria-label="${esc(o.ad)} oyuncusunu ${disarida ? 'lig yarışına geri al' : 'lig yarışından çıkar'}" ${bekleyen ? 'disabled' : ''}>${disarida ? 'Geri al' : 'Yarıştan çıkar'}</button></li>`;
+    }).join('')}</ul></details>`;
+}
+
 function ligEkrani() {
   const donemler = [...d.haftalar].reverse();
   const baslangicVar = d.ortalamalar.some((p) => p.hafta === 0);
   if (ligGorunumu !== 'genel' && ligGorunumu !== 0 && !d.haftalar.some((h) => h.hafta === ligGorunumu)) {
     ligGorunumu = 'genel';
   }
-  const l = ligTablosu(d);
+  const l = ligYarisi(d);
   const seciliHafta = ligGorunumu === 'genel' ? null : ligGorunumu;
   const haftaAdi = seciliHafta === 0 ? 'Başlangıç' : `${seciliHafta}. hafta`;
   const oylarHafta = (id, tur) => (d.oduller ?? [])
@@ -435,6 +441,7 @@ function ligEkrani() {
     .filter((o) => o.c)
     .sort((a, b) => b.c - a.c);
   return `<div class="bolum-bas"><h2>${seciliHafta == null ? 'Genel lig sıralaması' : `${haftaAdi} · Lig`}</h2><span class="soluk">${satirlar.length} oyuncu</span></div>
+    ${ligYonetimi()}
     <div class="hafta-secimi"><label for="lig-gorunum">Görünüm</label><select class="yazi" id="lig-gorunum">
       <option value="genel"${ligGorunumu === 'genel' ? ' selected' : ''}>Genel (tüm zamanlar)</option>
       ${donemler.map((h) => `<option value="${h.hafta}"${ligGorunumu === h.hafta ? ' selected' : ''}>${h.hafta}. hafta · ${h.tarih.split('-').reverse().join('.')}</option>`).join('')}
@@ -544,9 +551,6 @@ function ciz() {
   for (const a of document.querySelectorAll('.sekmeler a')) {
     if (a.hash === `#${s}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  $('#tarih').textContent = `${donemAdi()} · ${tarihYazisi()}`;
-  $('#hafta-kontrol').hidden = ['kartim','oyuncular','lig'].includes(s);
-  $('#hafta-kontrol').innerHTML = haftaKontrolu();
   $('#kimlik').hidden = false;
   $('#kimlik').textContent = ben()?.ad ?? 'Adını seç';
   $('#rol-etiketi').hidden = !d.ben?.yonetici;
@@ -560,7 +564,7 @@ function ciz() {
     ? `[data-is="${o.is}"]${o.kim ? `[data-kim="${o.kim}"][data-deger="${o.deger}"]` : ''}` : null;
   const eski = new Map([...document.querySelectorAll('.saha li')].map((e) => [e.dataset.oyuncu, [e.style.left, e.style.top]]));
 
-  $('#icerik').innerHTML = EKRANLAR[s]();
+  $('#icerik').innerHTML = EKRANLAR[s]() + (['puanla','oylar','yonetim'].includes(s) ? haftaKontrolu() : '');
   fotograflariYukle();
   kartlariOlceklendir();
   if (oncekiSekme !== s && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -798,10 +802,10 @@ function takimDuzenlePenceresi() {
     const a = kadro.filter((o) => aIds.has(o.id));
     const b = kadro.filter((o) => !aIds.has(o.id));
     for (const c of pencere.querySelectorAll('[name=a]')) {
-      c.parentElement.querySelector('.takim-etiket').textContent = c.checked ? 'El Çupakabra' : 'Los Gulyabani';
+      c.parentElement.querySelector('.takim-etiket').textContent = c.checked ? 'Atletico Yavuztürk' : 'Real Yavuztürk';
     }
     const gecerli = a.length > 0 && b.length > 0 && Math.abs(a.length - b.length) <= 1;
-    $('#takim-ozet').textContent = `El Çupakabra: ${a.length} · Los Gulyabani: ${b.length}` + (gecerli ? '' : ' (kişi sayıları dengeli olmalı)');
+    $('#takim-ozet').textContent = `Atletico Yavuztürk: ${a.length} · Real Yavuztürk: ${b.length}` + (gecerli ? '' : ' (kişi sayıları dengeli olmalı)');
     pencere.querySelector('button.ana').disabled = !gecerli;
   };
   pencere.firstChild.onchange = say;
@@ -930,6 +934,11 @@ const ISLER = {
   baslangic: () => { if (location.hash === '#yonetim') location.hash = '#puanla'; return haftayaGec(0); },
   kadro: kadroPenceresi,
   'takim-duzenle': takimDuzenlePenceresi,
+  'lig-yarisi': async (e) => {
+    await degistir('lig_yarisi_kaydet', { p_oyuncu: Number(e.dataset.kim), p_ligde: e.dataset.deger === 'true' });
+    const panel = document.querySelector('.lig-yonetim');
+    if (panel) panel.open = true;
+  },
   'tarih-duzenle': tarihDuzenlePenceresi,
   asama: (e) => asamaPenceresi(e.dataset.deger),
   'hafta-ekle': yeniHaftaPenceresi,

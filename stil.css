@@ -293,7 +293,8 @@ h3 { margin:0; font-weight:650; }
 .lig-tablosu th, .lig-tablosu td { padding:.65rem .5rem; }
 .lig-tablosu .oyuncu-baglanti { font-size:.9rem; gap:.45rem; }
 .lig-tablosu .avatar { width:2rem; height:2rem; border-radius:.6rem; }
-.lig-tablosu .oyuncu-baglanti > span:last-child { max-width:7rem; white-space:normal; }
+.lig-tablosu .oyuncu-baglanti { width:11.5rem; max-width:11.5rem; }
+.lig-tablosu .oyuncu-baglanti > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lig-tablosu tbody th { box-shadow:5px 0 10px #0b151d77; }
 .lig-tablosu tbody tr:hover td { background:#172932; }
 .lig-tablosu tbody tr:first-child strong { color:#f5d491; }
@@ -446,3 +447,21 @@ body:has(dialog[open]) { overflow:hidden; }
   .oyuncu-karti:hover .kart-isik { animation:folyo-isik 2.5s ease-in-out; }
   @keyframes folyo-isik { from { transform:translateX(-100%); opacity:0; } 50% { opacity:.55; } to { transform:translateX(100%); opacity:0; } }
 }
+
+/* Lig yönetimi ve sade maç başlığı */
+.ust .atesli-soz { display:flex; align-items:center; gap:.4rem; margin-top:.55rem; color:#f8b86b; font-size:clamp(.7rem,2.8vw,.85rem); font-weight:650; letter-spacing:.02em; }
+.atesli-soz svg { width:1.1rem; height:1.25rem; flex:none; fill:#ff8655; filter:drop-shadow(0 0 6px #ff683c66); }
+.atesli-soz span { background:linear-gradient(90deg,#ffd99a,#ff966e); background-clip:text; -webkit-text-fill-color:transparent; }
+.mac .hafta-secimi { margin:1rem 0 0; }
+#icerik > .hafta-secimi { margin-top:1.5rem; }
+.takim-adi strong { font-size:clamp(1.2rem,4.4vw,1.625rem); }
+.takim-adi .dizilis { margin-left:.45rem; font-size:.75rem; }
+.lig-yonetim { margin:1rem 0; padding:.8rem 1rem; border:1px solid #775c344d; border-radius:.85rem; background:linear-gradient(135deg,#30261966,#14242e); }
+.lig-yonetim summary { cursor:pointer; font-weight:650; }
+.lig-yonetim summary small { display:inline-block; margin-left:.4rem; color:var(--soluk); font-size:.75rem; font-weight:400; }
+.lig-yonetim > p { margin:.75rem 0; font-size:.85rem; }
+.lig-yonetim .kim { min-width:0; overflow-wrap:anywhere; }
+.lig-yonetim .kim small { display:block; }
+.lig-yonetim .dugme { flex:none; }
+
+.puanlar:first-child { margin-top:0; }

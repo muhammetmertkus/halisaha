@@ -8,3 +8,9 @@ export function ligTablosu(d) {
   }).filter((o) => o.aktif || o.puanlar.length || o.mvp || o.cirkef)
     .sort((a, b) => (b.genel ?? -1) - (a.genel ?? -1) || (a.sira ?? a.id) - (b.sira ?? b.id));
 }
+
+// Kart istatistikleri korunur; yalnızca yarış sıralamasından hariç tutulur.
+export function ligYarisi(d) {
+  const haric = new Set(d.lig_haric ?? []);
+  return ligTablosu(d).filter((o) => !haric.has(o.id));
+}
