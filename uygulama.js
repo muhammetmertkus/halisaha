@@ -109,6 +109,7 @@ function sekmeIcinHafta(s) {
     if (d.asama === 'hazirlik') {
       const biten = [...d.haftalar].reverse().find((h) => h.asama !== 'hazirlik');
       if (biten) return biten.hafta;
+      if (d.baslangic_acik) return 0;
     }
   } else if (s === 'mac') {
     const son = d.haftalar.at(-1);
