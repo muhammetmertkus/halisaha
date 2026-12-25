@@ -1,9 +1,10 @@
 import { ADRES, ANAHTAR, ORNEK } from './ayar.js';
 import { ligTablosu, ligYarisi } from './lig.js?v=0.18';
 import { KADRO, takimKur, sabitTakimlar } from './takim.js';
-import { MEVKILER, MEVKI_ADLARI as MEVKI, HATLAR } from './mevkiler.js';
+import { MEVKILER, MEVKI_ADLARI as MEVKI } from './mevkiler.js';
 
-import { OZELLIKLER, oyuncuKarti, yuzluk, ozellikGeneli, fotografHazirla, kartIndir } from './kart.js';
+import { OZELLIKLER, oyuncuKarti, yuzluk, ozellikGeneli, fotografHazirla, kartIndir } from './kart.js?v=0.19';
+import { takimYerlesimi, baglantiListesi, baglantiYolu, UYUM_ADLARI } from './saha.js?v=0.19';
 
 const YENILEME = 15000;
 const SAKLA = 'halisaha-anahtar';
@@ -215,7 +216,6 @@ const TAC = '<svg class="ikon ikon-tac" viewBox="0 0 24 20" aria-hidden="true"><
 const CIRKEF = '<svg class="ikon ikon-cirkef" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l3 4c1.2-.5 2.6-.8 4-.8s2.8.3 4 .8l3-4 1 6c.6 1.2 1 2.5 1 4 0 4.4-4 8-9 8s-9-3.6-9-8c0-1.5.4-2.8 1-4l1-6zm4.5 9a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm5 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>';
 const CIZGILER = `<svg class="saha-cizgileri" viewBox="0 0 100 190" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="3" width="94" height="184"/>
   <path d="M3 95h94M24 3v25h52V3M24 187v-25h52v25M38 3v10h24V3M38 187v-10h24v10M42 3V.5h16V3M42 187v2.5h16V187"/><circle cx="50" cy="95" r="13"/></svg>`;
-const SATIR = { K: 8, D: 20, O: 32, F: 44 };
 
 function haftaBirincileri(tur) {
   const oylar = (d.oduller ?? []).filter((o) => o.hafta === d.hafta && o.tur === tur);
@@ -231,41 +231,9 @@ const haftaPuani = (id, h = d.hafta) => {
 };
 const gorunenPuan = (o) => (d.hafta === 0 || d.asama !== 'hazirlik') ? haftaPuani(o.id) : o.ort;
 
-const UYUM_ADLARI = ['Farklı mevki', 'Yan mevki', 'Asıl mevki'];
-const mevkiUyumu = (o) => !o.mevki ? null : o.mevki === o.gorev ? 2 : (o.yan ?? []).includes(o.gorev) ? 1 : 0;
-
-function takimYerlesimi(takim, ust) {
-  return HATLAR.flatMap((m) => {
-    const s = takim.filter((o) => o.yer === m).sort((a, b) => a.id - b.id);
-    return s.map((o, i) => {
-      const x = (100 / (s.length + 1)) * (i + 1);
-      // Üç kişilik satırda kenarlar biraz dışa açılır.
-      const sol = s.length === 3 ? [20, 50, 80][i] : x;
-      const y = ust ? SATIR[m] : 100 - SATIR[m];
-      return { o, x: sol, y, hat: m, uyum: mevkiUyumu(o) };
-    });
-  });
-}
-
 function takimBaglantilari(yerlesim) {
-  const hatlar = HATLAR.map((hat) => yerlesim.filter((p) => p.hat === hat)).filter((s) => s.length);
-  const baglar = [];
-  for (let h = 0; h < hatlar.length; h++) {
-    const satir = hatlar[h];
-    for (let i = 1; i < satir.length; i++) baglar.push([satir[i - 1], satir[i]]);
-    const sonraki = hatlar[h + 1] ?? [];
-    for (const a of satir) for (const b of sonraki) {
-      if (satir.length === 1 || sonraki.length === 1 || Math.abs(a.x - b.x) <= 35) baglar.push([a, b]);
-    }
-  }
-  return baglar.map(([a, b], i) => {
-    // Aynı yüzde koordinatları kartları ve kabloları her ekran boyunda hizalar.
-    const ax = a.x, ay = a.y * 2.12, bx = b.x, by = b.y * 2.12;
-    const dx = bx - ax, dy = by - ay, uzunluk = Math.hypot(dx, dy);
-    const yol = [0, .24, .4, .48, .56, .72, 1].map((t, n) => {
-      const sapma = n === 2 ? .7 : n === 3 ? -.7 : n === 4 ? .35 : 0;
-      return `${n ? 'L' : 'M'}${(ax + dx * t - dy / uzunluk * sapma).toFixed(2)},${(ay + dy * t + dx / uzunluk * sapma).toFixed(2)}`;
-    }).join(' ');
+  return baglantiListesi(yerlesim).map(([a, b], i) => {
+    const yol = baglantiYolu(a, b);
     const degerler = [a.uyum, b.uyum].filter((v) => v != null);
     const uyum = degerler.length ? Math.min(...degerler) : 'belirsiz';
     return `<g class="saha-bagi uyum-${uyum}" style="--gecikme:-${i * .37}s"><path class="bag-hale" d="${yol}"/><path class="bag-kablo" d="${yol}"/><path class="bag-akim" d="${yol}"/></g>`;
@@ -315,7 +283,7 @@ function macEkrani() {
     const ortA = takimOrt(t.a, t.ortA);
     const ortB = takimOrt(t.b, t.ortB);
     const not = macSonrasi ? `${d.hafta}. hafta · Maç sonrası puanları` :
-      `${d.sabit_takimlar ? 'Yönetici kadrosu' : 'Otomatik denge'} · ${d.hafta === 1 ? 'Başlangıç puanları' : d.denge_modu === 'onceki' ? 'Önceki hafta' : 'Genel ortalama'}`;
+      `${d.sabit_takimlar ? '🔒 Takımlar kilitli' : 'Otomatik denge'} · ${d.hafta === 1 ? 'Başlangıç puanları' : d.denge_modu === 'onceki' ? 'Önceki hafta' : 'Genel ortalama'}`;
     const ort = (x) => x == null ? '' : sayi(x, 2);
     const dizilis = (x) => x.length === 7 ? '<small class="dizilis">2–3–1</small>' : '';
     const mvpSet = haftaBirincileri('mvp');
@@ -347,7 +315,7 @@ function macEkrani() {
       <option value="onceki"${d.denge_modu === 'onceki' ? ' selected' : ''}>Takım hesabı: Önceki hafta puanı</option>
     </select>
     </div>`;
-  return `${yonetim ? `<details class="mac-yonetim"><summary>Maç yönetimi</summary>${yonetim}</details>` : ''}<div class="mac"><section aria-label="Takımlar">${hatirlat}${saha}${haftaKontrolu()}</section>
+  return `${yonetim ? `<details class="mac-yonetim"><summary>Maç yönetimi</summary>${yonetim}</details>` : ''}<div class="mac"><section aria-label="Takımlar">${hatirlat}${t ? '<div class="saha-araclar"><span>Maç kadrosu</span><button type="button" class="dugme kadro-indir" data-is="kadro-indir">↓ Kadroyu indir</button></div>' : ''}${saha}${haftaKontrolu()}</section>
     <div><section class="bolum"><div class="bolum-bas"><h2>Kadro</h2><span class="soluk">${kadro.length} / ${KADRO} kişi</span></div>
       <ol class="liste">${kadro.map(satir).join('') || '<li class="soluk">Henüz gelen yok.</li>'}</ol></section>
     ${bekle.length ? `<section class="bolum"><div class="bolum-bas"><h2>Yedekler</h2></div><p class="soluk">Kadrodan biri çıkınca sıradaki yedek girer.</p><ol class="liste">${bekle.map(satir).join('')}</ol></section>` : ''}</div></div>`;
@@ -782,7 +750,7 @@ function takimDuzenlePenceresi() {
   const aSet = new Set(t.a.map((o) => o.id));
   const kadro = asil();
   ac(`<h2>${donemAdi()} · Takımları düzenle</h2>
-    <p class="soluk">Bu maça özel olarak hangi oyuncunun hangi takımda oynadığını seç.</p>
+    <p class="soluk">Bu maça özel takımını seç. Kaydettiğinde takımlar kilitlenir; puanlar değişse de oyuncular takım değiştirmez.</p>
     <p id="takim-ozet" aria-live="polite"></p>
     <div class="kadro-secimi">${kadro.map((o) => `<label><input type="checkbox" name="a" value="${o.id}"${aSet.has(o.id) ? ' checked' : ''}><span>${esc(o.ad)}</span><small class="takim-etiket"></small></label>`).join('')}</div>
     <div class="pencere-alt">${VAZGEC}${d.sabit_takimlar ? '<button type="submit" class="dugme" value="oto">Otomatiğe dön</button>' : ''}<button class="dugme ana" value="kaydet">Takımları kaydet</button></div>`,
@@ -810,6 +778,34 @@ function takimDuzenlePenceresi() {
   };
   pencere.firstChild.onchange = say;
   say();
+}
+
+function kadroIndirPenceresi() {
+  const {t}=takimlar();
+  if (!t) return;
+  const an={hafta:d.hafta,tarih:d.mac,kilitli:!!d.sabit_takimlar,
+    takimlar:{a:t.a.map(o=>({...o,puan:yuzluk(gorunenPuan(o))})),b:t.b.map(o=>({...o,puan:yuzluk(gorunenPuan(o))}))},fotograflar:{}};
+  const controller=new AbortController();
+  ac(`<h2>Kadroyu indir</h2><p class="soluk">Atletico Yavuztürk ve Real Yavuztürk; oyuncu adları, fotoğrafları ve mevkileriyle birlikte.</p>
+    <fieldset><legend>Dosya biçimi</legend><div class="indirme-bicimleri">
+      <label><input type="radio" name="format" value="gif" checked><span><b>GIF</b><small>Hareketli elektrik akışı</small></span></label>
+      <label><input type="radio" name="format" value="png"><span><b>PNG</b><small>Tek kare görsel</small></span></label>
+    </div></fieldset><p id="kadro-indirme-durum" class="soluk" role="status" aria-live="polite" hidden></p>
+    <div class="pencere-alt">${VAZGEC}<button class="dugme ana">İndir</button></div>`,async(v)=>{
+      const durum=$('#kadro-indirme-durum');durum.hidden=false;durum.textContent='Fotoğraflar hazırlanıyor…';
+      try {
+        await Promise.all([...an.takimlar.a,...an.takimlar.b].filter(o=>o.foto).map(async o=>{
+          const k=`${o.id}:${o.foto}`;
+          an.fotograflar[o.id]=fotoOnbellek.get(k)??await cagir('oyuncu_foto_al',{p_oyuncu:o.id});
+          if (!an.fotograflar[o.id]) delete an.fotograflar[o.id];
+        }));
+        controller.signal.throwIfAborted();
+        const {kadroIndir}=await import('./kadro-indir.js?v=0.19');
+        await kadroIndir(an,v.get('format'),p=>{durum.textContent=`Kadro hazırlanıyor… %${p}`;},controller.signal);
+        pencere.close();
+      } catch(h) { if(h.name!=='AbortError') throw h; }
+    });
+  pencere.addEventListener('close',()=>controller.abort(),{once:true});
 }
 
 function gorunurlukPenceresi() {
@@ -911,6 +907,7 @@ function kimlikPenceresi() {
 
 const ISLER = {
   kimlik: kimlikPenceresi,
+  'kadro-indir': kadroIndirPenceresi,
   'kart-indir': async (e) => {
     const o = ben(); if (!o) return girisPenceresi();
     e.disabled = true;
@@ -1011,10 +1008,28 @@ document.addEventListener('change', async (e) => {
   } catch(h) { uyar(h.message); await yenile(); }
 });
 
+const altMenu=$('.sekmeler');
+let menuSonY=scrollY,menuMesafe=0,menuYon=0,menuKaresi=false;
+function menuGoster() { altMenu.classList.remove('menu-gizli');menuMesafe=0; }
+addEventListener('scroll',()=>{
+  if(menuKaresi) return;menuKaresi=true;
+  requestAnimationFrame(()=>{
+    menuKaresi=false;
+    const y=Math.max(0,scrollY),fark=y-menuSonY,yon=Math.sign(fark);menuSonY=y;
+    if(y<60 || altMenu.querySelector(':focus-visible')) {menuGoster();return;}
+    if(!yon)return;
+    if(yon!==menuYon)menuMesafe=0;
+    menuYon=yon;menuMesafe+=Math.abs(fark);
+    if(menuMesafe>12)altMenu.classList.toggle('menu-gizli',yon>0);
+  });
+},{passive:true});
+altMenu.addEventListener('focusin',menuGoster);
+
 addEventListener('hashchange', async () => {
   const hedef = sekmeIcinHafta(sekme());
   if (hedef != null && hedef !== seciliHafta && !bekleyen) await haftayaGec(hedef);
   else ciz();
+  menuGoster();
   scrollTo(0, 0);
 });
 document.addEventListener('visibilitychange', yenile);

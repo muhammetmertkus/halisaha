@@ -2,7 +2,7 @@
 
 Cuma gecesi 00.00–01.00 maçının kadrosunu toplar ve oyuncu puanları ile mevkileri kullanarak denk iki takım kurar. İlk 14 kişi asıl, sonrakiler geliş sırasına göre yedektir. Kadrodan biri çıkınca sıradaki yedek girer.
 
-Oyuncular adını seçip yöneticinin belirlediği dört rakamlı PIN ile girer. PIN'i belirlenmemiş hesaplara giriş yapılamaz; ilk girişte hesap sahiplenme kapalıdır. Oyuncu kendi katılımını ve mevkisini değiştirebilir, diğer oyunculara 1–10 arasında puan verebilir. Oturumlar yedi gün geçerlidir. PIN değişince oyuncunun eski oturumları kapanır. Puanlar ekranında giriş yapan oyuncular kimin kime kaç puan verdiğini görebilir; ortalamalar ilk oydan itibaren görünür ve takım dengesinde kullanılır. Tek oy varsa ortalama verilen puanın kendisidir. Yönetici oyuncuları ve PIN'lerini yönetir. Takımlar puan, katılım ve mevki değiştikçe otomatik hesaplanır; sabitleme seçeneği yoktur.
+Oyuncular adını seçip yöneticinin belirlediği dört rakamlı PIN ile girer. PIN'i belirlenmemiş hesaplara giriş yapılamaz; ilk girişte hesap sahiplenme kapalıdır. Oyuncu kendi katılımını ve mevkisini değiştirebilir, diğer oyunculara 1–10 arasında puan verebilir. Oturumlar yedi gün geçerlidir. PIN değişince oyuncunun eski oturumları kapanır. Puanlar ekranında giriş yapan oyuncular kimin kime kaç puan verdiğini görebilir; ortalamalar ilk oydan itibaren görünür ve takım dengesinde kullanılır. Tek oy varsa ortalama verilen puanın kendisidir. Yönetici oyuncuları ve PIN'lerini yönetir. Takımlar başlangıçta otomatik hesaplanır. Yönetici takımları elle kaydederse o maç için takım üyeleri kilitlenir; puan ve mevki değişimleri oyuncuları diğer takıma taşımaz.
 
 Birden fazla oyuncuya aynı PIN verilirse o PIN'i bilen kişiler birbirlerinin hesabına girebilir. Yönetici ve oyuncu hesaplarını birbirinden ayırmak için ayrı PIN'ler kullanılmalıdır. Gerçek PIN'leri kaynak kodda veya yayın paketinde tutma.
 
@@ -95,3 +95,11 @@ Yönetici **Lig → Lig yarışını yönet → Yarıştan çıkar** ile düzenl
 Yeni kurulumda güncel `kurulum.sql` yeterlidir. Mevcut v0.17 kurulumu için `supabase/migrations/20261225160529_league_participation.sql` dosyasını Supabase SQL düzenleyicisinde çalıştır. Daha eski bir kurulumda önce v0.17 yükseltmesini uygula. Yükseltmeler oyuncuları kendiliğinden lig dışına çıkarmaz.
 
 Takımlar **Atletico Yavuztürk** ve **Real Yavuztürk** adıyla gösterilir. Maç ekranındaki dönem seçimi sahanın altındadır; Puanla ekranında dönem seçimi listenin sonundadır. Puanla ekranındaki başlangıç başlığı, tamamlanan oyuncu sayacı ve açıklama bağlantısı kaldırılmıştır. Puan dökümüne yönetici ekranından erişilebilir.
+
+## Kadro indirme ve kart ışığı (v0.19)
+
+Maç ekranında sahanın üzerindeki **Kadroyu indir** düğmesi ile iki takımı adları, fotoğrafları, puanları ve mevkileriyle paylaşabilirsin. Varsayılan **GIF**, 540 × 1305 piksel, 24 karelik ve 2,4 saniyelik döngüdür; elektrik akışı ve auralar hareketlidir. **PNG** seçeneği 1080 × 2610 piksel tek kare üretir. Dosya hazırlanırken ilerleme görünür; Vazgeç işlemi GIF kodlamasını durdurur. Dosyalar cihazda oluşturulur; ek sunucu, Storage veya CDN gerekmez. GIF kodlayıcısının sürümü ve lisansı `vendor/` içindedir.
+
+Oyuncu kartında sürekli, yavaş folyo parıltısı vardır. Alt menü aşağı kaydırırken gizlenir, yukarı kaydırırken geri gelir; klavyeyle odaklandığında görünür kalır. Hareket azaltma tercihi açıksa kart ve saha animasyonları durur; GIF indirme yine açıkça seçilerek kullanılabilir.
+
+Yönetici **Takımları düzenle → Takımları kaydet** ile o maçın takım üyelerini sabitler. Puanlar değişebilir, oyuncuların takım üyelikleri değişmez. **Otomatiğe dön** ile otomatik dağılım geri açılır. Maç kadrosu değiştirilirse eski takım seçimi temizlenir; sonraki maç kendi takım seçimiyle başlar.

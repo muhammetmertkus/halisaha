@@ -19,7 +19,7 @@ function kartCercevesi(id) {
   <g transform="translate(170 265) scale(.956) translate(-170 -265)"><path d="${KART_YOLU}" fill="none" stroke="#e6cc7b" stroke-width="1.3"/></g>
   <g fill="#d8bf72" stroke="#fff1b6" stroke-width=".7"><path d="m170 15 8 10-8 10-8-10z"/><path d="m170 494 7 9-7 8-7-8z"/></g>
   <g fill="none" stroke="url(#altin-${id})" stroke-width="2"><path d="m21 158-12 17 12 17m298-34 12 17-12 17M21 380l-12 17 12 17m298-34 12 17-12 17M47 75l63-22m183 22-63-22M55 461l61 22m169-22-61 22"/></g>
-  <g fill="#e8ce87"><path d="m32 102 3 6 6 3-6 3-3 6-3-6-6-3 6-3zM299 277l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g>
+  <g fill="#e8ce87"><path d="m32 74 3 6 6 3-6 3-3 6-3-6-6-3 6-3zM299 277l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g>
   </svg>`;
 }
 
@@ -188,7 +188,7 @@ export async function kartIndir(o, ozellik, genel, foto) {
   ctx.strokeStyle = altin; ctx.lineWidth = 2;
   for (const x of [21, 319]) { const yon = x < 100 ? -1 : 1; for (const y of [158, 380]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12 * yon, y + 17); ctx.lineTo(x, y + 34); ctx.stroke(); } }
   ctx.fillStyle = '#e8ce87';
-  for (const [x, y, r] of [[170, 25, 8], [170, 503, 7], [32, 111, 4], [299, 286, 4]]) {
+  for (const [x, y, r] of [[170, 25, 8], [170, 503, 7], [32, 83, 4], [299, 286, 4]]) {
     ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
   }
 

@@ -27,7 +27,7 @@ test('yerel sunucu yeniden açılınca puan, mevki, katılım ve oturum korunur'
   assert.deepEqual(d.puanlarim, { 1: 8 });
   assert.equal(d.oyuncular.find((o) => o.id === 6).mevki, 'OS');
   assert.equal(d.gelenler.includes(6), false);
-  for (const yol of ['/', '/uygulama.js', '/mevkiler.js', '/stil.css', '/simge.svg']) {
+  for (const yol of ['/', '/uygulama.js', '/mevkiler.js', '/saha.js', '/kadro-indir.js', '/gif-worker.js', '/vendor/gifenc.js', '/stil.css', '/simge.svg']) {
     assert.equal((await fetch(s.adres + yol)).status, 200);
   }
   for (const yol of ['/kurulum.sql', '/deneme/sunucu.mjs', '/.git/config', '/.veri/PG_VERSION', '/node_modules/@electric-sql/pglite/package.json']) {

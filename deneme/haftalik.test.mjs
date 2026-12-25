@@ -273,3 +273,24 @@ test('lig yarışından çıkarma diğer oyuncuların geçmiş puanlarını etki
   d=await durum(0);
   assert.equal(Number(d.ortalamalar.find(o=>o.oyuncu===2).puan),7);
 });
+
+test('elle seçilen takımlar puan ve mevki değişince aynı maçta korunur; sonraki maça taşınmaz',async(t)=>{
+  const {c,kadro,asama,puan,durum}=await hazirla(t);
+  const {sabitTakimlar}=await import('../takim.js');
+  await kadro([1,2,3,6]);
+  const sabit={a:[1,3],b:[2,6]};
+  await c('hafta_takim_kaydet',{p_hafta:1,p_takimlar:sabit});
+  await puan(0,3,10,6);await puan(0,2,1,6);
+  let d=await c('mevki_kaydet',{p_oyuncu:3,p_mevki:'KL',p_yan:[]});
+  d=await durum(1);
+  assert.deepEqual(d.sabit_takimlar,sabit);
+  const sonuc=sabitTakimlar(d.oyuncular.filter(o=>d.gelenler.includes(o.id)),d.sabit_takimlar);
+  assert.deepEqual(sonuc.a.map(o=>o.id).sort(),[1,3]);
+  assert.deepEqual(sonuc.b.map(o=>o.id).sort(),[2,6]);
+  await asama('puanlama');await puan(1,3,2,1);
+  assert.deepEqual((await durum(1)).sabit_takimlar,sabit);
+  await asama('tamamlandi');
+  d=await c('hafta_ekle',{p_tarih:'2030-01-04'});
+  assert.equal(d.sabit_takimlar,null);
+  assert.deepEqual((await durum(1)).sabit_takimlar,sabit);
+});
